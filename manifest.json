@@ -1,0 +1,19 @@
+{
+  "name": "Carteira · Alocação e Metas",
+  "short_name": "Carteira",
+  "description": "Dashboard pessoal de carteira de investimentos: acompanhamento, metas de alocação e sugestão de aportes.",
+  "start_url": ".",
+  "scope": ".",
+  "id": ".",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#EFEEE6",
+  "theme_color": "#1E2622",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,2243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carteira · Alocação e Metas</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1E2622">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Carteira">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EFEEE6;
+    --paper-raised:#F8F7F2;
+    --ink:#1E2622;
+    --ink-soft:#3F4A43;
+    --emerald:#1F5C43;
+    --emerald-bright:#3D8C63;
+    --emerald-deep:#133C2B;
+    --wine:#7A2E2E;
+    --wine-soft:#B5544F;
+    --gold:#A9812E;
+    --gold-soft:#C9A857;
+    --line:#D9D6C9;
+    --line-soft:#E4E1D6;
+    --muted:#767568;
+    --font-display:'Spectral', serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+    --radius:10px;
+  }
+  *,*::before,*::after{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:var(--font-body);
+    background:var(--paper);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{display:flex;min-height:100vh;}
+  ::selection{background:var(--gold-soft);color:var(--ink);}
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    width:220px;
+    flex-shrink:0;
+    background:var(--ink);
+    color:var(--paper);
+    display:flex;
+    flex-direction:column;
+    padding:28px 0 20px;
+    position:sticky;
+    top:0;
+    height:100vh;
+  }
+  .sidebar__brand{
+    padding:0 24px 24px;
+    border-bottom:1px solid rgba(239,238,230,0.12);
+    margin-bottom:14px;
+  }
+  .sidebar__brand h1{
+    font-family:var(--font-display);
+    font-style:italic;
+    font-weight:500;
+    font-size:26px;
+    margin:0;
+    letter-spacing:0.2px;
+  }
+  .sidebar__brand p{
+    font-family:var(--font-mono);
+    font-size:10px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:#9CA79E;
+    margin:6px 0 0;
+  }
+  .sidebar__nav{list-style:none;margin:0;padding:0;flex:1;}
+  .navlink{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:11px 22px;
+    color:#C7CDC5;
+    text-decoration:none;
+    font-size:14px;
+    font-weight:500;
+    border-left:3px solid transparent;
+    cursor:pointer;
+    transition:background .15s ease, color .15s ease;
+  }
+  .navlink svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
+  .navlink:hover{background:rgba(255,255,255,0.05);color:var(--paper);}
+  .navlink.active{
+    background:rgba(255,255,255,0.07);
+    color:var(--paper);
+    border-left-color:var(--emerald-bright);
+  }
+  .sidebar__foot{
+    padding:14px 24px 0;
+    border-top:1px solid rgba(239,238,230,0.12);
+    font-family:var(--font-mono);
+    font-size:10.5px;
+    color:#8A968C;
+    line-height:1.6;
+  }
+
+  /* ---------- Content ---------- */
+  .content{flex:1;padding:36px 44px 80px;max-width:1100px;}
+  .page-header{margin-bottom:26px;}
+  .page-header h2{font-family:var(--font-display);font-weight:600;font-size:28px;margin:0 0 4px;}
+  .page-header p{margin:0;color:var(--muted);font-size:14px;}
+  .page-header-row{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;}
+
+  /* ---------- Cards ---------- */
+  .card{
+    background:var(--paper-raised);
+    border:1px solid var(--line-soft);
+    border-radius:var(--radius);
+    padding:22px 24px;
+    margin-bottom:20px;
+  }
+  .card__title{
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.9px;
+    color:var(--muted);
+    font-weight:600;
+    margin:0 0 14px;
+  }
+  .grid-2{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+
+  /* ---------- Big stat ---------- */
+  .stat-big{font-family:var(--font-mono);font-size:40px;font-weight:600;color:var(--ink);letter-spacing:-0.5px;}
+  .stat-sub{font-size:13px;color:var(--muted);margin-top:6px;}
+  .stat-sub b{color:var(--emerald);font-family:var(--font-mono);font-weight:600;}
+  .stat-sub b.neg{color:var(--wine);}
+
+  /* ---------- Composition bar ---------- */
+  .comp-bar{display:flex;height:34px;border-radius:6px;overflow:hidden;border:1px solid var(--line-soft);margin:14px 0 16px;}
+  .comp-bar__seg{height:100%;}
+  .comp-legend{display:flex;flex-wrap:wrap;gap:14px 22px;}
+  .comp-legend__item{display:flex;align-items:center;gap:8px;font-size:12.5px;}
+  .comp-legend__swatch{width:10px;height:10px;border-radius:2px;flex-shrink:0;}
+  .comp-legend__value{font-family:var(--font-mono);color:var(--muted);margin-left:2px;}
+
+  /* ---------- Sparkline ---------- */
+  .sparkline{width:100%;height:110px;display:block;}
+  .empty-note{color:var(--muted);font-size:13px;font-style:italic;margin:6px 0;}
+
+  /* ---------- Ruler bar (signature component) ---------- */
+  .ruler{width:100%;}
+  .ruler__track{position:relative;height:9px;background:var(--line-soft);border-radius:5px;overflow:visible;}
+  .ruler__fill{position:absolute;top:0;left:0;height:100%;border-radius:5px;background:var(--emerald);transition:width .3s ease;}
+  .ruler--under .ruler__fill{background:var(--gold-soft);}
+  .ruler--over .ruler__fill{background:var(--wine-soft);}
+  .ruler--on .ruler__fill{background:var(--emerald-bright);}
+  .ruler__tick{position:absolute;top:-4px;width:2px;height:17px;background:var(--ink);transform:translateX(-1px);}
+  .ruler__tick::after{content:'';position:absolute;top:-4px;left:50%;transform:translateX(-50%);width:5px;height:5px;background:var(--gold);border-radius:50%;}
+  .ruler-row{display:grid;grid-template-columns:1fr 90px;align-items:center;gap:12px;margin:8px 0;}
+  .ruler-caption{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;color:var(--muted);margin-top:4px;}
+
+  /* ---------- Tables ---------- */
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:0.6px;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);}
+  td{padding:11px 10px;border-bottom:1px solid var(--line-soft);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  td.num, th.num{font-family:var(--font-mono);text-align:right;}
+  .cat-group-label{font-family:var(--font-mono);font-size:11px;letter-spacing:0.8px;text-transform:uppercase;color:var(--emerald);padding:16px 10px 6px;font-weight:600;}
+  .row-name{font-weight:500;}
+  .row-sub{display:block;font-size:11.5px;color:var(--muted);font-weight:400;margin-top:2px;}
+  .pill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-family:var(--font-mono);font-weight:600;}
+  .pill--aporte{background:rgba(31,92,67,0.12);color:var(--emerald);}
+  .pill--retirada{background:rgba(122,46,46,0.1);color:var(--wine);}
+  .pos{color:var(--emerald);}
+  .neg{color:var(--wine);}
+  .row-actions{display:flex;gap:6px;justify-content:flex-end;}
+  .icon-btn{background:none;border:1px solid var(--line);border-radius:6px;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-soft);}
+  .icon-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.7;}
+  .icon-btn:hover{border-color:var(--emerald);color:var(--emerald);}
+  .icon-btn.danger:hover{border-color:var(--wine);color:var(--wine);}
+
+  /* ---------- Buttons ---------- */
+  .btn{
+    font-family:var(--font-body);font-size:13.5px;font-weight:600;
+    padding:10px 18px;border-radius:7px;border:1px solid transparent;cursor:pointer;
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn--primary{background:var(--emerald);color:#fff;}
+  .btn--primary:hover{background:var(--emerald-deep);}
+  .btn--ghost{background:transparent;border-color:var(--line);color:var(--ink);}
+  .btn--ghost:hover{border-color:var(--ink-soft);}
+  .btn--danger{background:transparent;border-color:var(--wine-soft);color:var(--wine);}
+  .btn--danger:hover{background:rgba(122,46,46,0.08);}
+  .btn:disabled{opacity:0.45;cursor:not-allowed;}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;}
+
+  /* ---------- Forms ---------- */
+  .field{display:block;margin-bottom:14px;font-size:13px;}
+  .field span{display:block;margin-bottom:6px;color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:0.4px;}
+  .field input, .field select, .field textarea{
+    width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:6px;
+    font-family:var(--font-body);font-size:14px;background:#fff;color:var(--ink);
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{outline:2px solid var(--emerald-bright);outline-offset:1px;border-color:var(--emerald);}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .inline-number{
+    font-family:var(--font-mono);width:72px;padding:5px 7px;border:1px solid var(--line);
+    border-radius:5px;text-align:right;font-size:13px;
+  }
+  .inline-number:focus{outline:2px solid var(--emerald-bright);border-color:var(--emerald);}
+  .check-list{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;}
+  .check-chip{
+    display:flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid var(--line);
+    border-radius:20px;font-size:13px;cursor:pointer;background:#fff;
+  }
+  .check-chip input{accent-color:var(--emerald);}
+  .check-chip.checked{border-color:var(--emerald);background:rgba(31,92,67,0.06);}
+
+  /* ---------- Tabs ---------- */
+  .tabs{display:flex;gap:4px;margin-bottom:18px;border-bottom:1px solid var(--line);}
+  .tab{padding:9px 4px;margin-right:22px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;}
+  .tab.active{color:var(--ink);border-bottom-color:var(--emerald);}
+
+  /* ---------- Modal ---------- */
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(20,24,21,0.45);
+    display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;
+  }
+  .modal{
+    background:var(--paper-raised);border-radius:12px;max-width:460px;width:100%;
+    max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.25);
+  }
+  .modal__head{display:flex;justify-content:space-between;align-items:center;padding:20px 22px 8px;}
+  .modal__head h3{font-family:var(--font-display);font-weight:600;font-size:19px;margin:0;}
+  .modal__close{background:none;border:none;font-size:16px;cursor:pointer;color:var(--muted);}
+  .modal__body{padding:14px 22px 4px;}
+  .modal__foot{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px 22px;}
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:var(--paper);padding:12px 20px;border-radius:8px;
+    font-size:13.5px;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,0.3);
+  }
+  .toast--error{background:var(--wine);}
+  .toast--success{background:var(--emerald-deep);}
+
+  /* ---------- Misc ---------- */
+  .divider{height:1px;background:var(--line);margin:18px 0;}
+  .warn-note{font-size:12.5px;color:var(--gold);background:rgba(169,129,46,0.08);border:1px solid rgba(169,129,46,0.25);padding:9px 12px;border-radius:6px;margin-bottom:14px;}
+  .expand-toggle{background:none;border:none;cursor:pointer;color:var(--muted);display:flex;align-items:center;}
+  .expand-toggle svg{width:14px;height:14px;transition:transform .15s ease;}
+  .expand-toggle.open svg{transform:rotate(90deg);}
+  .goal-item{margin-bottom:18px;}
+  .goal-item__head{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:6px;}
+  .goal-item__head b{font-family:var(--font-mono);}
+  .empty-state{text-align:center;padding:50px 20px;color:var(--muted);}
+  .empty-state h3{font-family:var(--font-display);color:var(--ink);font-size:18px;margin-bottom:6px;}
+  a.link-btn{color:var(--emerald);font-weight:600;cursor:pointer;text-decoration:underline;}
+
+  @media (max-width: 760px){
+    #app{flex-direction:column;}
+    .sidebar{width:100%;height:auto;position:relative;flex-direction:row;align-items:center;padding:14px 10px;overflow-x:auto;}
+    .sidebar__brand{border:none;padding:0 14px 0 6px;margin:0;flex-shrink:0;}
+    .sidebar__brand p{display:none;}
+    .sidebar__nav{display:flex;flex:none;}
+    .navlink{padding:8px 12px;border-left:none;border-bottom:3px solid transparent;white-space:nowrap;}
+    .navlink.active{border-left:none;border-bottom-color:var(--emerald-bright);}
+    .sidebar__foot{display:none;}
+    .content{padding:22px 16px 60px;}
+    .grid-2, .grid-3{grid-template-columns:1fr;}
+    .field-row{grid-template-columns:1fr;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+
+  /* ---------- Trava do App (PIN + Biometria) ---------- */
+  #lock-overlay{
+    position:fixed;inset:0;background:var(--paper);z-index:500;
+    display:flex;align-items:center;justify-content:center;flex-direction:column;padding:24px;
+  }
+  #lock-overlay.hidden{display:none;}
+  .lock-box{width:100%;max-width:320px;text-align:center;}
+  .lock-icon{
+    width:52px;height:52px;margin:0 auto 18px;border-radius:50%;background:var(--paper-raised);
+    border:1px solid var(--line-soft);display:flex;align-items:center;justify-content:center;
+  }
+  .lock-icon svg{width:22px;height:22px;stroke:var(--emerald);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
+  .lock-title{font-family:var(--font-display);font-weight:600;font-size:20px;margin:0 0 4px;color:var(--ink);}
+  .lock-sub{font-size:13px;color:var(--muted);margin:0 0 24px;}
+  .pin-dots{display:flex;gap:14px;justify-content:center;margin-bottom:22px;}
+  .pin-dot{width:13px;height:13px;border-radius:50%;border:2px solid var(--line);transition:.15s;}
+  .pin-dot.filled{background:var(--emerald);border-color:var(--emerald);}
+  .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:260px;margin:0 auto;}
+  .key{
+    background:var(--paper-raised);border:1px solid var(--line-soft);color:var(--ink);font-size:20px;
+    font-family:var(--font-mono);border-radius:50%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  }
+  .key:active{background:var(--line-soft);}
+  .key.action{background:transparent;border:none;color:var(--muted);font-size:13px;}
+  .lock-error{color:var(--wine);font-size:12.5px;height:18px;margin-bottom:8px;}
+  .lock-link-btn{background:none;border:none;color:var(--emerald);font-family:var(--font-body);font-weight:600;font-size:13px;margin-top:20px;cursor:pointer;}
+  .lock-shake{animation:lockShake .3s;}
+  @keyframes lockShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+  /* ---------- Toggle (usado em Segurança) ---------- */
+  .settings-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line-soft);gap:16px;}
+  .settings-row:last-child{border-bottom:none;}
+  .settings-row .label{font-size:14px;font-weight:500;}
+  .settings-row .sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  .switch{position:relative;width:42px;height:24px;flex-shrink:0;}
+  .switch input{opacity:0;width:0;height:0;position:absolute;}
+  .switch .slider{position:absolute;inset:0;background:var(--line);border-radius:999px;cursor:pointer;transition:.15s;}
+  .switch .slider::before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,0.2);}
+  .switch input:checked + .slider{background:var(--emerald);}
+  .switch input:checked + .slider::before{transform:translateX(18px);}
+  .switch input:disabled + .slider{opacity:.5;cursor:not-allowed;}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="content" id="content"></main>
+</div>
+<div id="modal-root"></div>
+<div id="toast-root"></div>
+
+<div id="lock-overlay" class="hidden">
+  <div class="lock-box">
+    <div class="lock-icon" id="lock-icon-wrap">
+      <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+    </div>
+    <p class="lock-title" id="lock-title">Digite seu PIN</p>
+    <p class="lock-sub" id="lock-sub">Carteira bloqueada por segurança</p>
+
+    <div class="pin-dots" id="pin-dots"></div>
+    <div class="lock-error" id="lock-error"></div>
+
+    <div class="keypad" id="keypad"></div>
+
+    <button class="lock-link-btn" id="btn-use-biometric" style="display:none">Usar biometria</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   ESTADO E PERSISTÊNCIA
+========================================================= */
+let state = { categories: [], assets: [], goals: [], movements: [], snapshots: [] };
+let currentRoute = 'visao-geral';
+let expandedCategories = new Set();
+let metasTab = 'ideal';
+let aporteSelection = new Set();
+let lastAporteSuggestion = null;
+
+const STORAGE_KEY = 'portfolio-data';
+const ICON_PALETTE = ['#1F5C43','#A9812E','#7A2E2E','#4A6FA5','#8B5FA3','#3D8C63','#C9A857','#5C6B63'];
+
+/* =========================================================
+   TRAVA DO APP — PIN + BIOMETRIA (WebAuthn)
+   Guardado em localStorage (não em window.storage): é uma
+   preferência de segurança do dispositivo, não um dado da
+   carteira, e precisa existir mesmo antes/fora do storage
+   de artifact quando hospedado como PWA real.
+========================================================= */
+const LOCK_STORAGE_KEY = 'portfolio-lock-config';
+const AUTO_LOCK_MINUTES = 3;
+
+let lockMode = 'unlock';       // 'unlock' | 'setup' | 'confirm' | 'change-old'
+let lockPinBuffer = '';
+let lockFirstPin = '';
+let lockLastHiddenAt = null;
+
+function getLockConfig(){
+  try{
+    return JSON.parse(localStorage.getItem(LOCK_STORAGE_KEY)) || {
+      enabled:false, pinHash:null, salt:null, biometricEnabled:false, credentialId:null
+    };
+  } catch(e){
+    return { enabled:false, pinHash:null, salt:null, biometricEnabled:false, credentialId:null };
+  }
+}
+function saveLockConfig(cfg){ localStorage.setItem(LOCK_STORAGE_KEY, JSON.stringify(cfg)); }
+
+async function hashPin(pin, salt){
+  const enc = new TextEncoder().encode(pin + ':' + salt);
+  const buf = await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+function randomSalt(){
+  const arr = new Uint8Array(16);
+  crypto.getRandomValues(arr);
+  return Array.from(arr).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+function webauthnAvailable(){ return !!(window.PublicKeyCredential && navigator.credentials); }
+
+async function registerBiometric(){
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+  const userId = crypto.getRandomValues(new Uint8Array(16));
+  try{
+    const cred = await navigator.credentials.create({
+      publicKey:{
+        challenge,
+        rp:{ name:'Carteira' },
+        user:{ id:userId, name:'usuario-local', displayName:'Usuário' },
+        pubKeyCredParams:[{ alg:-7, type:'public-key' }, { alg:-257, type:'public-key' }],
+        authenticatorSelection:{ authenticatorAttachment:'platform', userVerification:'required' },
+        timeout:60000,
+      }
+    });
+    if(!cred) return null;
+    return btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
+  } catch(e){
+    console.warn('Falha ao registrar biometria:', e);
+    return null;
+  }
+}
+async function verifyBiometric(credentialIdB64){
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+  const rawId = Uint8Array.from(atob(credentialIdB64), c => c.charCodeAt(0));
+  try{
+    const assertion = await navigator.credentials.get({
+      publicKey:{
+        challenge,
+        allowCredentials:[{ id:rawId, type:'public-key', transports:['internal'] }],
+        userVerification:'required',
+        timeout:60000,
+      }
+    });
+    return !!assertion;
+  } catch(e){
+    console.warn('Falha na verificação biométrica:', e);
+    return false;
+  }
+}
+
+function lockEls(){
+  return {
+    overlay: document.getElementById('lock-overlay'),
+    title: document.getElementById('lock-title'),
+    sub: document.getElementById('lock-sub'),
+    dots: document.getElementById('pin-dots'),
+    error: document.getElementById('lock-error'),
+    keypad: document.getElementById('keypad'),
+    btnBiometric: document.getElementById('btn-use-biometric'),
+  };
+}
+
+function buildLockKeypad(){
+  const { keypad } = lockEls();
+  keypad.innerHTML = '';
+  const keys = ['1','2','3','4','5','6','7','8','9','','0','⌫'];
+  keys.forEach(k => {
+    const btn = document.createElement('button');
+    if(k === ''){ btn.style.visibility = 'hidden'; btn.className = 'key'; }
+    else if(k === '⌫'){ btn.className = 'key action'; btn.textContent = '⌫'; btn.onclick = () => lockRemoveDigit(); }
+    else { btn.className = 'key'; btn.textContent = k; btn.onclick = () => lockAddDigit(k); }
+    keypad.appendChild(btn);
+  });
+}
+function renderLockDots(){
+  const { dots } = lockEls();
+  dots.innerHTML = '';
+  for(let i=0;i<4;i++){
+    const d = document.createElement('div');
+    d.className = 'pin-dot' + (i < lockPinBuffer.length ? ' filled' : '');
+    dots.appendChild(d);
+  }
+}
+function lockAddDigit(d){
+  if(lockPinBuffer.length >= 4) return;
+  lockPinBuffer += d;
+  lockEls().error.textContent = '';
+  renderLockDots();
+  if(lockPinBuffer.length === 4) setTimeout(handleLockPinComplete, 120);
+}
+function lockRemoveDigit(){ lockPinBuffer = lockPinBuffer.slice(0,-1); renderLockDots(); }
+function lockShakeAndClear(msg){
+  const { dots, error } = lockEls();
+  error.textContent = msg;
+  dots.classList.add('lock-shake');
+  setTimeout(()=>{ dots.classList.remove('lock-shake'); lockPinBuffer=''; renderLockDots(); }, 300);
+}
+
+async function handleLockPinComplete(){
+  const cfg = getLockConfig();
+  const { title, sub } = lockEls();
+
+  if(lockMode === 'unlock'){
+    const hash = await hashPin(lockPinBuffer, cfg.salt);
+    if(hash === cfg.pinHash){ unlockApp(); } else { lockShakeAndClear('PIN incorreto'); }
+    return;
+  }
+  if(lockMode === 'setup'){
+    lockFirstPin = lockPinBuffer;
+    lockPinBuffer = '';
+    lockMode = 'confirm';
+    title.textContent = 'Confirme seu PIN';
+    sub.textContent = 'Digite novamente para confirmar';
+    renderLockDots();
+    return;
+  }
+  if(lockMode === 'confirm'){
+    if(lockPinBuffer !== lockFirstPin){
+      lockShakeAndClear('PINs não conferem');
+      lockMode = 'setup';
+      setTimeout(()=>{ title.textContent = 'Crie um PIN'; sub.textContent = 'Defina um PIN de 4 dígitos'; }, 320);
+      return;
+    }
+    const salt = randomSalt();
+    const hash = await hashPin(lockPinBuffer, salt);
+    const newCfg = getLockConfig();
+    newCfg.enabled = true;
+    newCfg.pinHash = hash;
+    newCfg.salt = salt;
+    saveLockConfig(newCfg);
+    closeLockOverlay();
+    showToast('Trava por PIN ativada.', 'success');
+    renderApp();
+    return;
+  }
+  if(lockMode === 'change-old'){
+    const hash = await hashPin(lockPinBuffer, cfg.salt);
+    if(hash !== cfg.pinHash){ lockShakeAndClear('PIN incorreto'); return; }
+    lockPinBuffer = '';
+    lockMode = 'setup';
+    title.textContent = 'Novo PIN';
+    sub.textContent = 'Defina um novo PIN de 4 dígitos';
+    renderLockDots();
+    return;
+  }
+}
+
+function openLockOverlay(unlockFlow){
+  const { overlay, title, sub, btnBiometric } = lockEls();
+  overlay.classList.remove('hidden');
+  lockPinBuffer = '';
+  if(unlockFlow){
+    lockMode = 'unlock';
+    title.textContent = 'Digite seu PIN';
+    sub.textContent = 'Carteira bloqueada por segurança';
+    const cfg = getLockConfig();
+    const showBio = cfg.biometricEnabled && webauthnAvailable();
+    btnBiometric.style.display = showBio ? 'inline-block' : 'none';
+    if(showBio) tryBiometricUnlock();
+  }
+  renderLockDots();
+  buildLockKeypad();
+}
+function closeLockOverlay(){ lockEls().overlay.classList.add('hidden'); }
+function unlockApp(){ closeLockOverlay(); lockLastHiddenAt = null; }
+
+async function tryBiometricUnlock(){
+  const cfg = getLockConfig();
+  if(!cfg.credentialId) return;
+  const ok = await verifyBiometric(cfg.credentialId);
+  if(ok) unlockApp();
+}
+
+function startSetupPinFlow(){
+  lockMode = 'setup';
+  openLockOverlay(false);
+  const { title, sub } = lockEls();
+  title.textContent = 'Crie um PIN';
+  sub.textContent = 'Defina um PIN de 4 dígitos';
+}
+function startChangePinFlow(){
+  lockMode = 'change-old';
+  openLockOverlay(false);
+  const { title, sub } = lockEls();
+  title.textContent = 'PIN atual';
+  sub.textContent = 'Digite seu PIN atual para continuar';
+}
+
+function onToggleLock(checkbox){
+  const cfg = getLockConfig();
+  if(checkbox.checked){
+    checkbox.checked = false; // só fica marcado de fato após confirmar o PIN
+    startSetupPinFlow();
+  } else {
+    if(!confirm('Desativar a trava por PIN? Qualquer pessoa com acesso ao aparelho poderá abrir a carteira.')){
+      checkbox.checked = true;
+      return;
+    }
+    saveLockConfig({ enabled:false, pinHash:null, salt:null, biometricEnabled:false, credentialId:null });
+    showToast('Trava desativada.', 'success');
+    renderApp();
+  }
+}
+
+async function onToggleBiometric(checkbox){
+  const cfg = getLockConfig();
+  if(checkbox.checked){
+    const credId = await registerBiometric();
+    if(credId){
+      cfg.biometricEnabled = true;
+      cfg.credentialId = credId;
+      saveLockConfig(cfg);
+      showToast('Biometria ativada.', 'success');
+    } else {
+      checkbox.checked = false;
+      showToast('Não foi possível registrar a biometria.', 'error');
+    }
+  } else {
+    cfg.biometricEnabled = false;
+    cfg.credentialId = null;
+    saveLockConfig(cfg);
+    showToast('Biometria desativada.', 'success');
+  }
+  renderApp();
+}
+
+document.addEventListener('visibilitychange', () => {
+  const cfg = getLockConfig();
+  if(!cfg.enabled) return;
+  if(document.visibilityState === 'hidden'){
+    lockLastHiddenAt = Date.now();
+  } else if(document.visibilityState === 'visible'){
+    if(lockLastHiddenAt && (Date.now() - lockLastHiddenAt) / 60000 >= AUTO_LOCK_MINUTES){
+      openLockOverlay(true);
+    }
+    lockLastHiddenAt = null;
+  }
+});
+
+document.getElementById('btn-use-biometric')?.addEventListener('click', tryBiometricUnlock);
+
+async function loadState(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    if(res && res.value){
+      const parsed = JSON.parse(res.value);
+      state.categories = parsed.categories || [];
+      state.assets = parsed.assets || [];
+      state.goals = parsed.goals || [];
+      state.movements = parsed.movements || [];
+      state.snapshots = parsed.snapshots || [];
+      if(state.categories.length === 0 && state.assets.length === 0){
+        seedDefaults();
+      }
+    } else {
+      seedDefaults();
+      await saveState();
+    }
+  } catch(e){
+    console.error('Erro ao carregar dados', e);
+    seedDefaults();
+  }
+}
+
+async function saveState(){
+  try{
+    const result = await window.storage.set(STORAGE_KEY, JSON.stringify(state), false);
+    if(!result){ showToast('Não foi possível salvar os dados agora.', 'error'); }
+  } catch(e){
+    console.error('Erro ao salvar dados', e);
+    showToast('Não foi possível salvar os dados. Tente novamente.', 'error');
+  }
+}
+
+function seedDefaults(){
+  const nomes = ['Renda Fixa','Renda Variável','Fundos de Investimento','Reserva de Emergência','Dólar','Investimento no Exterior'];
+  state.categories = nomes.map(name => ({ id: uid(), name, targetPctTotal: 0 }));
+  state.assets = [];
+  state.goals = [];
+  state.movements = [];
+  state.snapshots = [];
+}
+
+/* =========================================================
+   UTILITÁRIOS
+========================================================= */
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function fmtDate(iso){
+  if(!iso) return '—';
+  const [y,m,d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+function fmtMoney(v){
+  const n = Number(v) || 0;
+  return n.toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+}
+function fmtPct(v, d){
+  d = d === undefined ? 1 : d;
+  const n = Number(v);
+  if(!isFinite(n)) return '—';
+  return n.toLocaleString('pt-BR', { minimumFractionDigits:d, maximumFractionDigits:d }) + '%';
+}
+function escapeHTML(str){
+  return String(str == null ? '' : str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+}
+function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
+function colorFor(index){ return ICON_PALETTE[index % ICON_PALETTE.length]; }
+
+function showToast(msg, type){
+  const root = document.getElementById('toast-root');
+  const el = document.createElement('div');
+  el.className = 'toast' + (type === 'error' ? ' toast--error' : type === 'success' ? ' toast--success' : '');
+  el.textContent = msg;
+  root.innerHTML = '';
+  root.appendChild(el);
+  setTimeout(()=>{ if(el.parentNode) el.parentNode.removeChild(el); }, 2800);
+}
+
+/* =========================================================
+   CÁLCULOS DERIVADOS
+========================================================= */
+function getCategoryAssets(catId){ return state.assets.filter(a => a.categoryId === catId); }
+function getCategoryCurrentValue(catId){ return getCategoryAssets(catId).reduce((s,a)=> s + (Number(a.valorAtual)||0), 0); }
+function getCategoryInvestedValue(catId){ return getCategoryAssets(catId).reduce((s,a)=> s + (Number(a.valorInvestido)||0), 0); }
+
+/* =========================================================
+   VALORIZAÇÃO DE ATIVOS — manual / cota (ação-FII) / tesouro / moeda
+========================================================= */
+function recalcAssetValue(a){
+  if(a.tipo === 'cota' || a.tipo === 'tesouro'){
+    a.valorAtual = (Number(a.quantidade)||0) * (Number(a.precoUnitario)||0);
+  } else if(a.tipo === 'moeda'){
+    a.valorAtual = (Number(a.valorMoeda)||0) * (Number(a.cotacao)||0);
+  }
+  /* tipo 'manual' (ou ausente): valorAtual é definido diretamente pelo usuário, não recalculado aqui */
+}
+
+const MARKET_CONFIG_KEY = 'market-data-config';
+function getMarketConfig(){
+  try{ return JSON.parse(localStorage.getItem(MARKET_CONFIG_KEY)) || { brapiToken:'' }; }
+  catch(e){ return { brapiToken:'' }; }
+}
+function saveMarketConfig(cfg){ localStorage.setItem(MARKET_CONFIG_KEY, JSON.stringify(cfg)); }
+function getTotalPortfolio(){ return state.categories.reduce((s,c)=> s + getCategoryCurrentValue(c.id), 0); }
+function getTotalInvested(){ return state.categories.reduce((s,c)=> s + getCategoryInvestedValue(c.id), 0); }
+function getCategoryById(id){ return state.categories.find(c => c.id === id); }
+function getAssetById(id){ return state.assets.find(a => a.id === id); }
+
+function recordSnapshot(){
+  const today = todayISO();
+  const total = getTotalPortfolio();
+  const idx = state.snapshots.findIndex(s => s.date === today);
+  if(idx >= 0) state.snapshots[idx].value = total;
+  else state.snapshots.push({ date: today, value: total });
+  state.snapshots.sort((a,b) => a.date.localeCompare(b.date));
+  if(state.snapshots.length > 365) state.snapshots = state.snapshots.slice(-365);
+}
+
+/* Distribui um valor entre itens com base numa meta relativa (targetShare),
+   priorizando quem está mais abaixo da própria meta (gap), e usando o
+   excedente proporcionalmente à meta quando o valor cobre todos os gaps. */
+function distributeByTarget(items, totalToDistribute){
+  if(!items.length || totalToDistribute <= 0) return items.map(i => ({ id:i.id, amount:0 }));
+  const sumTarget = items.reduce((s,i)=> s + (Number(i.targetShare)||0), 0);
+  const norm = items.map(i => ({ ...i, share: sumTarget > 0 ? (Number(i.targetShare)||0)/sumTarget : 1/items.length }));
+  const currentGroupTotal = items.reduce((s,i)=> s + (Number(i.currentValue)||0), 0);
+  const newGroupTotal = currentGroupTotal + totalToDistribute;
+  const withGaps = norm.map(i => {
+    const targetValue = i.share * newGroupTotal;
+    const gap = Math.max(0, targetValue - (Number(i.currentValue)||0));
+    return { ...i, targetValue, gap };
+  });
+  const totalGap = withGaps.reduce((s,i)=> s + i.gap, 0);
+  let allocations;
+  if(totalGap <= 0.005){
+    allocations = withGaps.map(i => ({ id:i.id, amount: i.share * totalToDistribute }));
+  } else if(totalGap >= totalToDistribute){
+    allocations = withGaps.map(i => ({ id:i.id, amount: (i.gap/totalGap) * totalToDistribute }));
+  } else {
+    const remainder = totalToDistribute - totalGap;
+    allocations = withGaps.map(i => ({ id:i.id, amount: i.gap + i.share * remainder }));
+  }
+  // ajusta arredondamento para bater exatamente o total
+  allocations = allocations.map(a => ({ id:a.id, amount: Math.round(a.amount * 100)/100 }));
+  const sumRounded = allocations.reduce((s,a)=> s + a.amount, 0);
+  const diff = Math.round((totalToDistribute - sumRounded) * 100)/100;
+  if(Math.abs(diff) >= 0.01 && allocations.length){
+    let maxIdx = 0;
+    allocations.forEach((a,i)=>{ if(a.amount > allocations[maxIdx].amount) maxIdx = i; });
+    allocations[maxIdx].amount = Math.round((allocations[maxIdx].amount + diff) * 100)/100;
+  }
+  return allocations;
+}
+
+/* =========================================================
+   MOVIMENTAÇÕES (APORTES / RETIRADAS)
+========================================================= */
+function addMovement({ type, assetId, value, date, note }){
+  const asset = getAssetById(assetId);
+  if(!asset) return false;
+  const delta = type === 'retirada' ? -Math.abs(value) : Math.abs(value);
+  asset.valorInvestido = Math.max(0, (Number(asset.valorInvestido)||0) + delta);
+  asset.valorAtual = Math.max(0, (Number(asset.valorAtual)||0) + delta);
+  asset.updatedAt = date || todayISO();
+  state.movements.push({
+    id: uid(), type, assetId, categoryId: asset.categoryId,
+    value: Math.abs(value), date: date || todayISO(), note: note || ''
+  });
+  recordSnapshot();
+  return true;
+}
+
+function addMovementCota({ type, assetId, quantidade, preco, date, note }){
+  const asset = getAssetById(assetId);
+  if(!asset) return false;
+  const sign = type === 'retirada' ? -1 : 1;
+  const valor = quantidade * preco;
+  asset.quantidade = Math.max(0, (Number(asset.quantidade)||0) + sign*quantidade);
+  asset.precoUnitario = preco;
+  asset.valorInvestido = Math.max(0, (Number(asset.valorInvestido)||0) + sign*valor);
+  recalcAssetValue(asset);
+  asset.updatedAt = date || todayISO();
+  state.movements.push({
+    id: uid(), type, assetId, categoryId: asset.categoryId,
+    value: valor, date: date || todayISO(), note: note || ''
+  });
+  recordSnapshot();
+  return true;
+}
+
+function addMovementMoeda({ type, assetId, valorMoeda, cotacao, date, note }){
+  const asset = getAssetById(assetId);
+  if(!asset) return false;
+  const sign = type === 'retirada' ? -1 : 1;
+  const valor = valorMoeda * cotacao;
+  asset.valorMoeda = Math.max(0, (Number(asset.valorMoeda)||0) + sign*valorMoeda);
+  asset.cotacao = cotacao;
+  asset.valorInvestido = Math.max(0, (Number(asset.valorInvestido)||0) + sign*valor);
+  recalcAssetValue(asset);
+  asset.updatedAt = date || todayISO();
+  state.movements.push({
+    id: uid(), type, assetId, categoryId: asset.categoryId,
+    value: valor, date: date || todayISO(), note: note || ''
+  });
+  recordSnapshot();
+  return true;
+}
+
+/* =========================================================
+   COMPONENTES REUTILIZÁVEIS
+========================================================= */
+function rulerBar(currentPct, targetPct){
+  const fillPct = clamp(currentPct, 0, 100);
+  const tickPct = clamp(targetPct, 0, 100);
+  const diff = currentPct - targetPct;
+  const status = Math.abs(diff) <= 1.5 ? 'on' : (diff < 0 ? 'under' : 'over');
+  return `<div class="ruler ruler--${status}">
+    <div class="ruler__track">
+      <div class="ruler__fill" style="width:${fillPct}%"></div>
+      <div class="ruler__tick" style="left:${tickPct}%"></div>
+    </div>
+  </div>`;
+}
+
+function iconSet(name){
+  const icons = {
+    dashboard: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
+    list: '<svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="16" y2="12"/><line x1="4" y1="18" x2="18" y2="18"/></svg>',
+    target: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg>',
+    swap: '<svg viewBox="0 0 24 24"><path d="M8 20V4M8 4L4 8M8 4l4 4"/><path d="M16 4v16m0 0l4-4m-4 4l-4-4"/></svg>',
+    coins: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6"/><path d="M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/></svg>',
+    gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M3 12h3M18 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
+    chevron: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+    edit: '<svg viewBox="0 0 24 24"><path d="M4 20l1-4.5L16 4.5 19.5 8 8.5 19 4 20z"/></svg>',
+    trash: '<svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13"/></svg>',
+    refresh: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0114-5.3M20 12a8 8 0 01-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>'
+  };
+  return icons[name] || '';
+}
+
+/* =========================================================
+   ROTEAMENTO E RENDER PRINCIPAL
+========================================================= */
+const NAV_ITEMS = [
+  { route:'visao-geral', label:'Visão Geral', icon:'dashboard' },
+  { route:'ativos', label:'Ativos', icon:'list' },
+  { route:'metas', label:'Metas', icon:'target' },
+  { route:'aportes', label:'Aportes / Retiradas', icon:'swap' },
+  { route:'proximo-aporte', label:'Próximo Aporte', icon:'coins' },
+  { route:'configuracoes', label:'Configurações', icon:'gear' }
+];
+
+function navigate(route){
+  currentRoute = route;
+  location.hash = route;
+  renderApp();
+}
+
+function renderSidebar(){
+  const items = NAV_ITEMS.map(item => `
+    <li>
+      <a class="navlink ${currentRoute === item.route ? 'active' : ''}" onclick="navigate('${item.route}')">
+        ${iconSet(item.icon)}<span>${item.label}</span>
+      </a>
+    </li>`).join('');
+  document.getElementById('sidebar').innerHTML = `
+    <div class="sidebar__brand">
+      <h1>Carteira</h1>
+      <p>alocação &amp; metas</p>
+    </div>
+    <ul class="sidebar__nav">${items}</ul>
+    <div class="sidebar__foot">Dados salvos<br>somente neste navegador.</div>
+  `;
+}
+
+let previousRoute = null;
+function renderApp(){
+  renderSidebar();
+  const routes = {
+    'visao-geral': renderVisaoGeral,
+    'ativos': renderAtivos,
+    'metas': renderMetas,
+    'aportes': renderAportes,
+    'proximo-aporte': renderProximoAporte,
+    'configuracoes': renderConfiguracoes
+  };
+  const fn = routes[currentRoute] || renderVisaoGeral;
+  document.getElementById('content').innerHTML = fn();
+  if(currentRoute === 'aportes'){
+    const sel = document.getElementById('mv-categoria');
+    if(sel) refreshMovementAssetOptions();
+  }
+  if(currentRoute === 'ativos' && previousRoute !== 'ativos'){
+    atualizarCotacoes(true);
+  }
+  previousRoute = currentRoute;
+}
+
+window.addEventListener('hashchange', () => {
+  currentRoute = (location.hash || '#visao-geral').slice(1);
+  renderApp();
+});
+
+/* =========================================================
+   PÁGINA: VISÃO GERAL
+========================================================= */
+function renderVisaoGeral(){
+  const total = getTotalPortfolio();
+  const invested = getTotalInvested();
+  const gain = total - invested;
+  const gainPct = invested > 0 ? (gain/invested)*100 : 0;
+
+  const catsWithValue = state.categories
+    .map((c,i) => ({ ...c, value: getCategoryCurrentValue(c.id), color: colorFor(i) }))
+    .filter(c => c.value > 0);
+
+  let compHTML = '';
+  if(catsWithValue.length === 0){
+    compHTML = `<p class="empty-note">Ainda não há ativos com valor cadastrado. Adicione seu primeiro ativo na aba Ativos.</p>`;
+  } else {
+    const segs = catsWithValue.map(c => `<div class="comp-bar__seg" style="width:${(c.value/total*100).toFixed(2)}%;background:${c.color}" title="${escapeHTML(c.name)}"></div>`).join('');
+    const legend = catsWithValue.map(c => `
+      <div class="comp-legend__item">
+        <span class="comp-legend__swatch" style="background:${c.color}"></span>
+        ${escapeHTML(c.name)} <span class="comp-legend__value">${fmtMoney(c.value)} · ${fmtPct(c.value/total*100)}</span>
+      </div>`).join('');
+    compHTML = `<div class="comp-bar">${segs}</div><div class="comp-legend">${legend}</div>`;
+  }
+
+  const sparkHTML = renderSparkline(state.snapshots);
+
+  const goalsPreview = state.goals.slice(0,3).map(g => {
+    const current = g.linkedCategoryId ? getCategoryCurrentValue(g.linkedCategoryId) : total;
+    const pct = g.targetValue > 0 ? (current/g.targetValue*100) : 0;
+    return `<div class="goal-item">
+      <div class="goal-item__head"><span>${escapeHTML(g.name)}</span><b>${fmtPct(pct,0)}</b></div>
+      ${rulerBar(pct, 100)}
+    </div>`;
+  }).join('') || `<p class="empty-note">Nenhuma meta cadastrada ainda.</p>`;
+
+  const recentMoves = [...state.movements].sort((a,b)=> b.date.localeCompare(a.date)).slice(0,5).map(m => {
+    const asset = getAssetById(m.assetId);
+    return `<tr>
+      <td>${fmtDate(m.date)}</td>
+      <td><span class="pill pill--${m.type}">${m.type === 'aporte' ? 'Aporte' : 'Retirada'}</span></td>
+      <td>${escapeHTML(asset ? asset.name : '—')}</td>
+      <td class="num ${m.type === 'aporte' ? 'pos' : 'neg'}">${m.type === 'aporte' ? '+' : '−'} ${fmtMoney(m.value)}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="4" class="empty-note">Nenhuma movimentação registrada ainda.</td></tr>`;
+
+  return `
+    <div class="page-header">
+      <h2>Visão Geral</h2>
+      <p>Panorama do seu patrimônio e da evolução da carteira.</p>
+    </div>
+
+    <div class="card">
+      <p class="card__title">Patrimônio Total</p>
+      <div class="stat-big">${fmtMoney(total)}</div>
+      <div class="stat-sub">Investido: <b>${fmtMoney(invested)}</b> &nbsp;·&nbsp; Rentabilidade: <b class="${gain<0?'neg':''}">${gain>=0?'+':''}${fmtMoney(gain)} (${fmtPct(gainPct)})</b></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <p class="card__title">Composição da Carteira</p>
+        ${compHTML}
+      </div>
+      <div class="card">
+        <p class="card__title">Evolução do Patrimônio</p>
+        ${sparkHTML}
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <p class="card__title">Metas</p>
+        ${goalsPreview}
+        <a class="link-btn" onclick="navigate('metas')">Ver todas as metas →</a>
+      </div>
+      <div class="card">
+        <p class="card__title">Movimentações Recentes</p>
+        <table><tbody>${recentMoves}</tbody></table>
+        <a class="link-btn" onclick="navigate('aportes')">Ver histórico completo →</a>
+      </div>
+    </div>
+  `;
+}
+
+function renderSparkline(snapshots){
+  if(!snapshots || snapshots.length < 2){
+    return `<p class="empty-note">Ainda não há histórico suficiente. Volte aqui após alguns registros para ver a evolução.</p>`;
+  }
+  const w = 480, h = 110, pad = 10;
+  const values = snapshots.map(s => s.value);
+  const min = Math.min(...values), max = Math.max(...values);
+  const range = (max - min) || 1;
+  const stepX = (w - 2*pad) / (snapshots.length - 1);
+  const pts = snapshots.map((s,i) => {
+    const x = pad + i*stepX;
+    const y = h - pad - ((s.value - min)/range) * (h - 2*pad);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const last = snapshots[snapshots.length-1];
+  const lastX = pad + (snapshots.length-1)*stepX;
+  const lastY = h - pad - ((last.value - min)/range) * (h - 2*pad);
+  return `<svg viewBox="0 0 ${w} ${h}" class="sparkline" preserveAspectRatio="none">
+      <polyline points="${pts.join(' ')}" fill="none" stroke="var(--emerald)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${lastX}" cy="${lastY}" r="4" fill="var(--emerald)"/>
+    </svg>
+    <div class="stat-sub">Início: ${fmtDate(snapshots[0].date)} · Hoje: ${fmtMoney(last.value)}</div>`;
+}
+
+/* =========================================================
+   PÁGINA: ATIVOS
+========================================================= */
+function renderAtivos(){
+  const rows = state.categories.map(cat => {
+    const assets = getCategoryAssets(cat.id);
+    if(assets.length === 0) return '';
+    const header = `<tr><td colspan="6" class="cat-group-label">${escapeHTML(cat.name)}</td></tr>`;
+    const assetRows = assets.map(a => {
+      const gain = (Number(a.valorAtual)||0) - (Number(a.valorInvestido)||0);
+      const gainPct = a.valorInvestido > 0 ? (gain/a.valorInvestido*100) : 0;
+      const subInfo = a.tipo === 'cota' ? ` · ${escapeHTML(a.ticker||'')} · ${a.quantidade||0} cotas · ${fmtMoney(a.precoUnitario||0)}/cota`
+        : a.tipo === 'tesouro' ? ` · ${escapeHTML(a.ticker||'')} · ${a.quantidade||0} un.`
+        : a.tipo === 'moeda' ? ` · ${a.valorMoeda||0} ${escapeHTML(a.moeda||'')} · câmbio ${fmtMoney(a.cotacao||0)}`
+        : '';
+      return `<tr>
+        <td class="row-name">${escapeHTML(a.name)}<span class="row-sub">Atualizado em ${fmtDate(a.updatedAt)}${subInfo}</span></td>
+        <td class="num">${fmtMoney(a.valorInvestido)}</td>
+        <td class="num">${fmtMoney(a.valorAtual)}</td>
+        <td class="num ${gain<0?'neg':'pos'}">${gain>=0?'+':''}${fmtPct(gainPct)}</td>
+        <td class="num">${fmtPct(a.targetPctCategory||0)}</td>
+        <td>
+          <div class="row-actions">
+            <button class="icon-btn" title="${a.tipo==='cota'||a.tipo==='tesouro' ? 'Atualizar preço' : a.tipo==='moeda' ? 'Atualizar cotação' : 'Atualizar valor'}" onclick="openUpdateValueModal('${a.id}')">${iconSet('refresh')}</button>
+            <button class="icon-btn" title="Editar" onclick="openEditAssetModal('${a.id}')">${iconSet('edit')}</button>
+            <button class="icon-btn danger" title="Excluir" onclick="deleteAsset('${a.id}')">${iconSet('trash')}</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+    return header + assetRows;
+  }).join('');
+
+  const body = state.assets.length === 0
+    ? `<div class="empty-state">
+        <h3>Nenhum ativo cadastrado</h3>
+        <p>Adicione seu primeiro ativo para começar a acompanhar sua carteira.</p>
+      </div>`
+    : `<table>
+        <thead><tr><th>Ativo</th><th class="num">Investido</th><th class="num">Valor Atual</th><th class="num">Rentab.</th><th class="num">Meta na categoria</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+
+  const lastUpdateLabel = lastQuoteUpdateAt
+    ? ` · Cotações atualizadas às ${lastQuoteUpdateAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`
+    : '';
+
+  return `
+    <div class="page-header page-header-row">
+      <div><h2>Ativos</h2><p>Seus investimentos, valores e rentabilidade.${lastUpdateLabel}</p></div>
+      <div class="row-actions">
+        <button class="btn btn--ghost" onclick="atualizarCotacoes(false)">${iconSet('refresh')} Atualizar Cotações</button>
+        <button class="btn btn--primary" onclick="openAddAssetModal()">+ Adicionar Ativo</button>
+      </div>
+    </div>
+    <div class="card">${body}</div>
+  `;
+}
+
+function openAddAssetModal(){
+  if(state.categories.length === 0){
+    showToast('Cadastre uma categoria em Configurações antes de adicionar ativos.', 'error');
+    return;
+  }
+  const options = state.categories.map(c => `<option value="${c.id}">${escapeHTML(c.name)}</option>`).join('');
+  openModal('Novo Ativo', `
+    <label class="field"><span>Nome do ativo</span><input id="f-nome" type="text" placeholder="Ex: Tesouro Selic 2029"></label>
+    <label class="field"><span>Categoria</span><select id="f-categoria">${options}</select></label>
+    <label class="field"><span>Tipo de valorização</span>
+      <select id="f-tipo" onchange="onAssetTipoChange()">
+        <option value="manual">Valor manual</option>
+        <option value="cota">Ação / FII (por cota)</option>
+        <option value="tesouro">Tesouro Direto (brapi Pro)</option>
+        <option value="moeda">Moeda estrangeira</option>
+      </select>
+    </label>
+
+    <div id="tipo-fields-manual">
+      <label class="field"><span>Valor investido inicial (R$)</span><input id="f-valor" type="number" step="0.01" min="0" placeholder="0,00"></label>
+    </div>
+
+    <div id="tipo-fields-cota" style="display:none">
+      <div class="field-row">
+        <label class="field"><span>Ticker (ex: PETR4, MXRF11)</span><input id="f-ticker" type="text" placeholder="PETR4"></label>
+        <label class="field"><span>Quantidade de cotas</span><input id="f-quantidade" type="number" step="0.00000001" min="0" placeholder="0"></label>
+      </div>
+      <label class="field"><span>Preço da cota agora (R$)</span><input id="f-preco" type="number" step="0.01" min="0" placeholder="0,00"></label>
+    </div>
+
+    <div id="tipo-fields-tesouro" style="display:none">
+      <label class="field"><span>Slug do título (ex: tesouro-selic-01032031)</span><input id="f-slug" type="text" placeholder="tesouro-selic-01032031"></label>
+      <div class="field-row">
+        <label class="field"><span>Quantidade (frações)</span><input id="f-quantidade-tesouro" type="number" step="0.00000001" min="0" placeholder="0"></label>
+        <label class="field"><span>Preço unitário agora (R$)</span><input id="f-preco-tesouro" type="number" step="0.01" min="0" placeholder="0,00"></label>
+      </div>
+      <p class="row-sub">Exige token brapi.dev do plano Pro (configurável em Configurações).</p>
+    </div>
+
+    <div id="tipo-fields-moeda" style="display:none">
+      <div class="field-row">
+        <label class="field"><span>Moeda</span>
+          <select id="f-moeda">
+            <option value="USD">Dólar (USD)</option>
+            <option value="EUR">Euro (EUR)</option>
+            <option value="GBP">Libra (GBP)</option>
+          </select>
+        </label>
+        <label class="field"><span>Valor na moeda</span><input id="f-valor-moeda" type="number" step="0.01" min="0" placeholder="0,00"></label>
+      </div>
+      <label class="field"><span>Cotação agora (R$)</span><input id="f-cotacao" type="number" step="0.0001" min="0" placeholder="0,00"></label>
+    </div>
+
+    <label class="field"><span>Meta: % dentro da categoria</span><input id="f-target" type="number" step="0.1" min="0" max="100" placeholder="0"></label>
+  `, `
+    <button class="btn btn--ghost" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn--primary" onclick="submitAddAsset()">Adicionar</button>
+  `);
+  setTimeout(()=> document.getElementById('f-nome')?.focus(), 30);
+}
+
+function onAssetTipoChange(){
+  const tipo = document.getElementById('f-tipo')?.value || 'manual';
+  ['manual','cota','tesouro','moeda'].forEach(t => {
+    const el = document.getElementById('tipo-fields-'+t);
+    if(el) el.style.display = (t === tipo) ? 'block' : 'none';
+  });
+}
+
+function submitAddAsset(){
+  const nome = document.getElementById('f-nome').value.trim();
+  const categoryId = document.getElementById('f-categoria').value;
+  const tipo = document.getElementById('f-tipo').value;
+  const target = clamp(parseFloat(document.getElementById('f-target').value) || 0, 0, 100);
+  if(!nome){ showToast('Informe um nome para o ativo.', 'error'); return; }
+  if(!categoryId){ showToast('Selecione uma categoria.', 'error'); return; }
+
+  const asset = { id: uid(), categoryId, name: nome, tipo, targetPctCategory: target, updatedAt: todayISO() };
+  let valorInicial = 0;
+
+  if(tipo === 'cota' || tipo === 'tesouro'){
+    const ticker = document.getElementById(tipo==='cota'?'f-ticker':'f-slug').value.trim().toUpperCase();
+    const quantidade = Math.max(0, parseFloat(document.getElementById(tipo==='cota'?'f-quantidade':'f-quantidade-tesouro').value) || 0);
+    const preco = Math.max(0, parseFloat(document.getElementById(tipo==='cota'?'f-preco':'f-preco-tesouro').value) || 0);
+    if(!ticker){ showToast(tipo==='cota' ? 'Informe o ticker do ativo.' : 'Informe o slug do título.', 'error'); return; }
+    asset.ticker = ticker;
+    asset.quantidade = quantidade;
+    asset.precoUnitario = preco;
+    valorInicial = quantidade * preco;
+  } else if(tipo === 'moeda'){
+    const moeda = document.getElementById('f-moeda').value;
+    const valorMoeda = Math.max(0, parseFloat(document.getElementById('f-valor-moeda').value) || 0);
+    const cotacao = Math.max(0, parseFloat(document.getElementById('f-cotacao').value) || 0);
+    asset.moeda = moeda;
+    asset.valorMoeda = valorMoeda;
+    asset.cotacao = cotacao;
+    valorInicial = valorMoeda * cotacao;
+  } else {
+    valorInicial = Math.max(0, parseFloat(document.getElementById('f-valor').value) || 0);
+  }
+
+  asset.valorInvestido = valorInicial;
+  asset.valorAtual = valorInicial;
+  state.assets.push(asset);
+  if(valorInicial > 0){
+    state.movements.push({ id: uid(), type:'aporte', assetId: asset.id, categoryId, value: valorInicial, date: todayISO(), note:'Saldo inicial' });
+  }
+  recordSnapshot();
+  saveState();
+  closeModal();
+  showToast('Ativo adicionado.', 'success');
+  renderApp();
+}
+
+function openEditAssetModal(assetId){
+  const a = getAssetById(assetId);
+  if(!a) return;
+  const tipo = a.tipo || 'manual';
+  const options = state.categories.map(c => `<option value="${c.id}" ${c.id===a.categoryId?'selected':''}>${escapeHTML(c.name)}</option>`).join('');
+  openModal('Editar Ativo', `
+    <label class="field"><span>Nome do ativo</span><input id="f-nome" type="text" value="${escapeHTML(a.name)}"></label>
+    <label class="field"><span>Categoria</span><select id="f-categoria">${options}</select></label>
+    <label class="field"><span>Tipo de valorização</span>
+      <select id="f-tipo" onchange="onAssetTipoChange()">
+        <option value="manual" ${tipo==='manual'?'selected':''}>Valor manual</option>
+        <option value="cota" ${tipo==='cota'?'selected':''}>Ação / FII (por cota)</option>
+        <option value="tesouro" ${tipo==='tesouro'?'selected':''}>Tesouro Direto (brapi Pro)</option>
+        <option value="moeda" ${tipo==='moeda'?'selected':''}>Moeda estrangeira</option>
+      </select>
+    </label>
+
+    <div id="tipo-fields-manual" style="display:${tipo==='manual'?'block':'none'}">
+      <label class="field"><span>Valor atual (R$)</span><input id="f-atual" type="number" step="0.01" min="0" value="${a.valorAtual||0}"></label>
+    </div>
+
+    <div id="tipo-fields-cota" style="display:${tipo==='cota'?'block':'none'}">
+      <div class="field-row">
+        <label class="field"><span>Ticker</span><input id="f-ticker" type="text" value="${escapeHTML(a.ticker||'')}"></label>
+        <label class="field"><span>Quantidade de cotas</span><input id="f-quantidade" type="number" step="0.00000001" min="0" value="${a.quantidade||0}"></label>
+      </div>
+      <label class="field"><span>Preço da cota agora (R$)</span><input id="f-preco" type="number" step="0.01" min="0" value="${a.precoUnitario||0}"></label>
+    </div>
+
+    <div id="tipo-fields-tesouro" style="display:${tipo==='tesouro'?'block':'none'}">
+      <label class="field"><span>Slug do título</span><input id="f-slug" type="text" value="${escapeHTML(a.ticker||'')}"></label>
+      <div class="field-row">
+        <label class="field"><span>Quantidade (frações)</span><input id="f-quantidade-tesouro" type="number" step="0.00000001" min="0" value="${a.quantidade||0}"></label>
+        <label class="field"><span>Preço unitário agora (R$)</span><input id="f-preco-tesouro" type="number" step="0.01" min="0" value="${a.precoUnitario||0}"></label>
+      </div>
+    </div>
+
+    <div id="tipo-fields-moeda" style="display:${tipo==='moeda'?'block':'none'}">
+      <div class="field-row">
+        <label class="field"><span>Moeda</span>
+          <select id="f-moeda">
+            <option value="USD" ${a.moeda==='USD'?'selected':''}>Dólar (USD)</option>
+            <option value="EUR" ${a.moeda==='EUR'?'selected':''}>Euro (EUR)</option>
+            <option value="GBP" ${a.moeda==='GBP'?'selected':''}>Libra (GBP)</option>
+          </select>
+        </label>
+        <label class="field"><span>Valor na moeda</span><input id="f-valor-moeda" type="number" step="0.01" min="0" value="${a.valorMoeda||0}"></label>
+      </div>
+      <label class="field"><span>Cotação agora (R$)</span><input id="f-cotacao" type="number" step="0.0001" min="0" value="${a.cotacao||0}"></label>
+    </div>
+
+    <div class="field-row">
+      <label class="field"><span>Valor investido (R$)</span><input id="f-investido" type="number" step="0.01" min="0" value="${a.valorInvestido||0}"></label>
+      <label class="field"><span>Meta: % dentro da categoria</span><input id="f-target" type="number" step="0.1" min="0" max="100" value="${a.targetPctCategory||0}"></label>
+    </div>
+  `, `
+    <button class="btn btn--ghost" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn--primary" onclick="submitEditAsset('${assetId}')">Salvar</button>
+  `);
+}
+
+function submitEditAsset(assetId){
+  const a = getAssetById(assetId);
+  if(!a) return;
+  a.name = document.getElementById('f-nome').value.trim() || a.name;
+  a.categoryId = document.getElementById('f-categoria').value;
+  a.tipo = document.getElementById('f-tipo').value;
+  a.targetPctCategory = clamp(parseFloat(document.getElementById('f-target').value) || 0, 0, 100);
+  a.valorInvestido = Math.max(0, parseFloat(document.getElementById('f-investido').value) || 0);
+
+  if(a.tipo === 'cota' || a.tipo === 'tesouro'){
+    a.ticker = (document.getElementById(a.tipo==='cota'?'f-ticker':'f-slug').value||'').trim().toUpperCase();
+    a.quantidade = Math.max(0, parseFloat(document.getElementById(a.tipo==='cota'?'f-quantidade':'f-quantidade-tesouro').value) || 0);
+    a.precoUnitario = Math.max(0, parseFloat(document.getElementById(a.tipo==='cota'?'f-preco':'f-preco-tesouro').value) || 0);
+    recalcAssetValue(a);
+  } else if(a.tipo === 'moeda'){
+    a.moeda = document.getElementById('f-moeda').value;
+    a.valorMoeda = Math.max(0, parseFloat(document.getElementById('f-valor-moeda').value) || 0);
+    a.cotacao = Math.max(0, parseFloat(document.getElementById('f-cotacao').value) || 0);
+    recalcAssetValue(a);
+  } else {
+    a.valorAtual = Math.max(0, parseFloat(document.getElementById('f-atual').value) || 0);
+  }
+
+  a.updatedAt = todayISO();
+  recordSnapshot();
+  saveState();
+  closeModal();
+  showToast('Ativo atualizado.', 'success');
+  renderApp();
+}
+
+function openUpdateValueModal(assetId){
+  const a = getAssetById(assetId);
+  if(!a) return;
+  const tipo = a.tipo || 'manual';
+  if(tipo === 'cota' || tipo === 'tesouro'){
+    openModal('Atualizar Preço', `
+      <p class="stat-sub" style="margin-bottom:14px;">${escapeHTML(a.name)} · preço atual: <b>${fmtMoney(a.precoUnitario||0)}</b></p>
+      <label class="field"><span>Novo preço da cota/título (R$)</span><input id="f-novo-preco" type="number" step="0.01" min="0" value="${a.precoUnitario||0}"></label>
+    `, `
+      <button class="btn btn--ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn--primary" onclick="submitUpdatePreco('${assetId}')">Salvar</button>
+    `);
+    setTimeout(()=>{ const el = document.getElementById('f-novo-preco'); el?.focus(); el?.select(); }, 30);
+  } else if(tipo === 'moeda'){
+    openModal('Atualizar Cotação', `
+      <p class="stat-sub" style="margin-bottom:14px;">${escapeHTML(a.name)} · cotação atual: <b>${fmtMoney(a.cotacao||0)}</b></p>
+      <label class="field"><span>Nova cotação (R$ por ${escapeHTML(a.moeda||'moeda')})</span><input id="f-nova-cotacao" type="number" step="0.0001" min="0" value="${a.cotacao||0}"></label>
+    `, `
+      <button class="btn btn--ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn--primary" onclick="submitUpdateCotacao('${assetId}')">Salvar</button>
+    `);
+    setTimeout(()=>{ const el = document.getElementById('f-nova-cotacao'); el?.focus(); el?.select(); }, 30);
+  } else {
+    openModal('Atualizar Valor', `
+      <p class="stat-sub" style="margin-bottom:14px;">${escapeHTML(a.name)} · valor atual: <b>${fmtMoney(a.valorAtual)}</b></p>
+      <label class="field"><span>Novo valor atual (R$)</span><input id="f-novo-valor" type="number" step="0.01" min="0" value="${a.valorAtual}"></label>
+    `, `
+      <button class="btn btn--ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn--primary" onclick="submitUpdateValue('${assetId}')">Salvar</button>
+    `);
+    setTimeout(()=>{ const el = document.getElementById('f-novo-valor'); el?.focus(); el?.select(); }, 30);
+  }
+}
+
+function submitUpdatePreco(assetId){
+  const a = getAssetById(assetId);
+  if(!a) return;
+  a.precoUnitario = Math.max(0, parseFloat(document.getElementById('f-novo-preco').value) || 0);
+  recalcAssetValue(a);
+  a.updatedAt = todayISO();
+  recordSnapshot();
+  saveState();
+  closeModal();
+  showToast('Preço atualizado.', 'success');
+  renderApp();
+}
+
+function submitUpdateCotacao(assetId){
+  const a = getAssetById(assetId);
+  if(!a) return;
+  a.cotacao = Math.max(0, parseFloat(document.getElementById('f-nova-cotacao').value) || 0);
+  recalcAssetValue(a);
+  a.updatedAt = todayISO();
+  recordSnapshot();
+  saveState();
+  closeModal();
+  showToast('Cotação atualizada.', 'success');
+  renderApp();
+}
+
+function submitUpdateValue(assetId){
+  const a = getAssetById(assetId);
+  if(!a) return;
+  a.valorAtual = Math.max(0, parseFloat(document.getElementById('f-novo-valor').value) || 0);
+  a.updatedAt = todayISO();
+  recordSnapshot();
+  saveState();
+  closeModal();
+  showToast('Valor atualizado.', 'success');
+  renderApp();
+}
+
+function deleteAsset(assetId){
+  const a = getAssetById(assetId);
+  if(!a) return;
+  if(!confirm(`Remover "${a.name}"? Isso também apaga seu histórico de movimentações.`)) return;
+  state.assets = state.assets.filter(x => x.id !== assetId);
+  state.movements = state.movements.filter(m => m.assetId !== assetId);
+  recordSnapshot();
+  saveState();
+  showToast('Ativo removido.', 'success');
+  renderApp();
+}
+
+/* =========================================================
+   PÁGINA: METAS
+========================================================= */
+function renderMetas(){
+  return `
+    <div class="page-header">
+      <h2>Metas</h2>
+      <p>Defina a carteira ideal e acompanhe metas financeiras.</p>
+    </div>
+    <div class="tabs">
+      <div class="tab ${metasTab==='ideal'?'active':''}" onclick="setMetasTab('ideal')">Carteira Ideal</div>
+      <div class="tab ${metasTab==='financeiras'?'active':''}" onclick="setMetasTab('financeiras')">Metas Financeiras</div>
+    </div>
+    ${metasTab === 'ideal' ? renderCarteiraIdeal() : renderMetasFinanceiras()}
+  `;
+}
+
+function setMetasTab(tab){ metasTab = tab; renderApp(); }
+
+function renderCarteiraIdeal(){
+  const total = getTotalPortfolio();
+  const sumCatTarget = state.categories.reduce((s,c)=> s + (Number(c.targetPctTotal)||0), 0);
+
+  const warnHTML = Math.abs(sumCatTarget - 100) > 0.5
+    ? `<div class="warn-note">A soma das metas por categoria está em ${fmtPct(sumCatTarget,1)}. Ajuste para totalizar 100% e ter sugestões de aporte mais precisas.</div>`
+    : '';
+
+  const rows = state.categories.map(cat => {
+    const currentValue = getCategoryCurrentValue(cat.id);
+    const currentPct = total > 0 ? (currentValue/total*100) : 0;
+    const targetPct = Number(cat.targetPctTotal) || 0;
+    const expanded = expandedCategories.has(cat.id);
+    const assets = getCategoryAssets(cat.id);
+    const sumAssetTarget = assets.reduce((s,a)=> s + (Number(a.targetPctCategory)||0), 0);
+
+    const assetRows = expanded ? assets.map(a => {
+      const aCurrentPct = currentValue > 0 ? ((Number(a.valorAtual)||0)/currentValue*100) : 0;
+      const aTargetPct = Number(a.targetPctCategory) || 0;
+      const aCurrentPctTotal = total > 0 ? ((Number(a.valorAtual)||0)/total*100) : 0;
+      const aTargetPctTotal = (targetPct/100) * aTargetPct;
+      return `
+        <div class="ruler-row" style="padding-left:20px;">
+          <div>
+            <div class="row-name" style="font-size:13px;">${escapeHTML(a.name)}</div>
+            ${rulerBar(aCurrentPct, aTargetPct)}
+            <div class="ruler-caption">
+              <span>Atual: ${fmtPct(aCurrentPct)} da categoria (${fmtPct(aCurrentPctTotal)} do total)</span>
+              <span>Meta: ${fmtPct(aTargetPctTotal)} do total</span>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <input class="inline-number" type="number" min="0" max="100" step="0.1" value="${aTargetPct}"
+              onchange="updateAssetTarget('${a.id}', this.value)"> <span style="font-size:11px;color:var(--muted);">% da cat.</span>
+          </div>
+        </div>`;
+    }).join('') : '';
+
+    const assetWarn = expanded && assets.length && Math.abs(sumAssetTarget - 100) > 0.5
+      ? `<div class="warn-note" style="margin-left:20px;">Metas dos ativos somam ${fmtPct(sumAssetTarget,1)} dentro desta categoria.</div>` : '';
+
+    return `
+      <div style="margin-bottom:6px;">
+        <div class="ruler-row">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button class="expand-toggle ${expanded?'open':''}" onclick="toggleCategoryExpand('${cat.id}')">${iconSet('chevron')}</button>
+              <span class="row-name">${escapeHTML(cat.name)}</span>
+            </div>
+            ${rulerBar(currentPct, targetPct)}
+            <div class="ruler-caption">
+              <span>Atual: ${fmtPct(currentPct)} · ${fmtMoney(currentValue)}</span>
+              <span>Meta: ${fmtPct(targetPct)} do total</span>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <input class="inline-number" type="number" min="0" max="100" step="0.1" value="${targetPct}"
+              onchange="updateCategoryTarget('${cat.id}', this.value)"> <span style="font-size:11px;color:var(--muted);">% do total</span>
+          </div>
+        </div>
+        ${assetRows}
+        ${assetWarn}
+      </div>
+      <div class="divider"></div>
+    `;
+  }).join('');
+
+  return `
+    <div class="card">
+      ${warnHTML}
+      ${state.categories.length ? rows : '<p class="empty-note">Cadastre categorias em Configurações para definir a carteira ideal.</p>'}
+    </div>
+  `;
+}
+
+function updateCategoryTarget(catId, value){
+  const cat = getCategoryById(catId);
+  if(!cat) return;
+  cat.targetPctTotal = clamp(parseFloat(value) || 0, 0, 100);
+  saveState();
+  renderApp();
+}
+
+function updateAssetTarget(assetId, value){
+  const a = getAssetById(assetId);
+  if(!a) return;
+  a.targetPctCategory = clamp(parseFloat(value) || 0, 0, 100);
+  saveState();
+  renderApp();
+}
+
+function toggleCategoryExpand(catId){
+  if(expandedCategories.has(catId)) expandedCategories.delete(catId);
+  else expandedCategories.add(catId);
+  renderApp();
+}
+
+function renderMetasFinanceiras(){
+  const total = getTotalPortfolio();
+  const rows = state.goals.map(g => {
+    const current = g.linkedCategoryId ? getCategoryCurrentValue(g.linkedCategoryId) : total;
+    const pct = g.targetValue > 0 ? (current/g.targetValue*100) : 0;
+    const catName = g.linkedCategoryId ? (getCategoryById(g.linkedCategoryId)?.name || '—') : 'Patrimônio Total';
+    return `
+      <div class="goal-item">
+        <div class="goal-item__head">
+          <span class="row-name">${escapeHTML(g.name)} <span class="row-sub" style="display:inline;">· ${escapeHTML(catName)}${g.targetDate ? ' · até ' + fmtDate(g.targetDate) : ''}</span></span>
+          <div class="row-actions">
+            <b style="margin-right:10px;">${fmtMoney(current)} / ${fmtMoney(g.targetValue)}</b>
+            <button class="icon-btn" title="Editar" onclick="openEditGoalModal('${g.id}')">${iconSet('edit')}</button>
+            <button class="icon-btn danger" title="Excluir" onclick="deleteGoal('${g.id}')">${iconSet('trash')}</button>
+          </div>
+        </div>
+        ${rulerBar(pct, 100)}
+        <div class="ruler-caption"><span>${fmtPct(pct,1)} atingido</span><span></span></div>
+      </div>`;
+  }).join('') || `<div class="empty-state"><h3>Nenhuma meta financeira</h3><p>Crie metas como uma reserva de emergência ou um valor alvo de patrimônio.</p></div>`;
+
+  return `
+    <div class="card">
+      <div class="page-header-row" style="margin-bottom:16px;">
+        <p class="card__title" style="margin:0;">Metas Financeiras</p>
+        <button class="btn btn--primary" onclick="openAddGoalModal()">+ Nova Meta</button>
+      </div>
+      ${rows}
+    </div>
+  `;
+}
+
+function openAddGoalModal(){
+  const catOptions = `<option value="">Patrimônio Total</option>` + state.categories.map(c => `<option value="${c.id}">${escapeHTML(c.name)}</option>`).join('');
+  openModal('Nova Meta Financeira', `
+    <label class="field"><span>Nome da meta</span><input id="f-nome" type="text" placeholder="Ex: Reserva de emergência"></label>
+    <div class="field-row">
+      <label class="field"><span>Valor alvo (R$)</span><input id="f-valor" type="number" step="0.01" min="0" placeholder="0,00"></label>
+      <label class="field"><span>Data alvo (opcional)</span><input id="f-data" type="date"></label>
+    </div>
+    <label class="field"><span>Vincular a</span><select id="f-categoria">${catOptions}</select></label>
+  `, `
+    <button class="btn btn--ghost" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn--primary" onclick="submitAddGoal()">Criar Meta</button>
+  `);
+}
+
+function submitAddGoal(){
+  const nome = document.getElementById('f-nome').value.trim();
+  const valor = parseFloat(document.getElementById('f-valor').value) || 0;
+  const data = document.getElementById('f-data').value;
+  const categoryId = document.getElementById('f-categoria').value || null;
+  if(!nome){ showToast('Informe um nome para a meta.', 'error'); return; }
+  if(valor <= 0){ showToast('Informe um valor alvo maior que zero.', 'error'); return; }
+  state.goals.push({ id: uid(), name: nome, targetValue: valor, targetDate: data || null, linkedCategoryId: categoryId });
+  saveState();
+  closeModal();
+  showToast('Meta criada.', 'success');
+  renderApp();
+}
+
+function openEditGoalModal(goalId){
+  const g = state.goals.find(x => x.id === goalId);
+  if(!g) return;
+  const catOptions = `<option value="">Patrimônio Total</option>` + state.categories.map(c => `<option value="${c.id}" ${c.id===g.linkedCategoryId?'selected':''}>${escapeHTML(c.name)}</option>`).join('');
+  openModal('Editar Meta', `
+    <label class="field"><span>Nome da meta</span><input id="f-nome" type="text" value="${escapeHTML(g.name)}"></label>
+    <div class="field-row">
+      <label class="field"><span>Valor alvo (R$)</span><input id="f-valor" type="number" step="0.01" min="0" value="${g.targetValue}"></label>
+      <label class="field"><span>Data alvo</span><input id="f-data" type="date" value="${g.targetDate||''}"></label>
+    </div>
+    <label class="field"><span>Vincular a</span><select id="f-categoria">${catOptions}</select></label>
+  `, `
+    <button class="btn btn--ghost" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn--primary" onclick="submitEditGoal('${goalId}')">Salvar</button>
+  `);
+}
+
+function submitEditGoal(goalId){
+  const g = state.goals.find(x => x.id === goalId);
+  if(!g) return;
+  g.name = document.getElementById('f-nome').value.trim() || g.name;
+  g.targetValue = Math.max(0, parseFloat(document.getElementById('f-valor').value) || 0);
+  g.targetDate = document.getElementById('f-data').value || null;
+  g.linkedCategoryId = document.getElementById('f-categoria').value || null;
+  saveState();
+  closeModal();
+  showToast('Meta atualizada.', 'success');
+  renderApp();
+}
+
+function deleteGoal(goalId){
+  if(!confirm('Remover esta meta?')) return;
+  state.goals = state.goals.filter(g => g.id !== goalId);
+  saveState();
+  showToast('Meta removida.', 'success');
+  renderApp();
+}
+
+/* =========================================================
+   PÁGINA: APORTES / RETIRADAS
+========================================================= */
+function renderAportes(){
+  const rows = [...state.movements].sort((a,b)=> b.date.localeCompare(a.date)).map(m => {
+    const asset = getAssetById(m.assetId);
+    const cat = getCategoryById(m.categoryId);
+    return `<tr>
+      <td>${fmtDate(m.date)}</td>
+      <td><span class="pill pill--${m.type}">${m.type === 'aporte' ? 'Aporte' : 'Retirada'}</span></td>
+      <td>${escapeHTML(asset ? asset.name : '(ativo removido)')}<span class="row-sub">${escapeHTML(cat ? cat.name : '')}</span></td>
+      <td class="num ${m.type==='aporte'?'pos':'neg'}">${m.type==='aporte'?'+':'−'} ${fmtMoney(m.value)}</td>
+      <td>${escapeHTML(m.note||'')}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="5" class="empty-note">Nenhuma movimentação registrada ainda.</td></tr>`;
+
+  return `
+    <div class="page-header">
+      <h2>Aportes / Retiradas</h2>
+      <p>Registre movimentações e acompanhe o histórico.</p>
+    </div>
+
+    <div class="card">
+      <p class="card__title">Nova Movimentação</p>
+      <div class="field-row">
+        <label class="field"><span>Tipo</span>
+          <select id="mv-tipo">
+            <option value="aporte">Aporte</option>
+            <option value="retirada">Retirada</option>
+          </select>
+        </label>
+        <label class="field"><span>Categoria</span>
+          <select id="mv-categoria" onchange="refreshMovementAssetOptions()">
+            ${state.categories.map(c => `<option value="${c.id}">${escapeHTML(c.name)}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      <div class="field-row">
+        <label class="field"><span>Ativo</span><select id="mv-ativo" onchange="onMovementAssetChange()"></select></label>
+      </div>
+
+      <div id="mv-fields-manual">
+        <label class="field"><span>Valor (R$)</span><input id="mv-valor" type="number" step="0.01" min="0" placeholder="0,00"></label>
+      </div>
+
+      <div id="mv-fields-cota" style="display:none">
+        <div class="field-row">
+          <label class="field"><span>Quantidade de cotas</span><input id="mv-quantidade" type="number" step="0.00000001" min="0" placeholder="0" oninput="updateMovementComputedValue()"></label>
+          <label class="field"><span>Preço da cota (R$)</span><input id="mv-preco" type="number" step="0.01" min="0" placeholder="0,00" oninput="updateMovementComputedValue()"></label>
+        </div>
+        <p class="row-sub">Valor calculado: <b id="mv-computed-cota">R$ 0,00</b></p>
+      </div>
+
+      <div id="mv-fields-moeda" style="display:none">
+        <div class="field-row">
+          <label class="field"><span>Valor na moeda</span><input id="mv-valor-moeda" type="number" step="0.01" min="0" placeholder="0,00" oninput="updateMovementComputedValue()"></label>
+          <label class="field"><span>Cotação (R$)</span><input id="mv-cotacao" type="number" step="0.0001" min="0" placeholder="0,00" oninput="updateMovementComputedValue()"></label>
+        </div>
+        <p class="row-sub">Valor calculado: <b id="mv-computed-moeda">R$ 0,00</b></p>
+      </div>
+
+      <div class="field-row">
+        <label class="field"><span>Data</span><input id="mv-data" type="date" value="${todayISO()}"></label>
+        <label class="field"><span>Nota (opcional)</span><input id="mv-nota" type="text" placeholder="Ex: aporte mensal"></label>
+      </div>
+      <button class="btn btn--primary" onclick="submitMovement()">Registrar</button>
+    </div>
+
+    <div class="card">
+      <p class="card__title">Histórico</p>
+      <table>
+        <thead><tr><th>Data</th><th>Tipo</th><th>Ativo</th><th class="num">Valor</th><th>Nota</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function refreshMovementAssetOptions(){
+  const catId = document.getElementById('mv-categoria').value;
+  const assets = getCategoryAssets(catId);
+  const select = document.getElementById('mv-ativo');
+  select.innerHTML = assets.map(a => `<option value="${a.id}">${escapeHTML(a.name)}</option>`).join('') || `<option value="">Nenhum ativo nesta categoria</option>`;
+  onMovementAssetChange();
+}
+
+function onMovementAssetChange(){
+  const assetId = document.getElementById('mv-ativo')?.value;
+  const a = assetId ? getAssetById(assetId) : null;
+  const tipo = a ? (a.tipo || 'manual') : 'manual';
+
+  const showManual = tipo === 'manual';
+  const showCota = (tipo === 'cota' || tipo === 'tesouro');
+  const showMoeda = tipo === 'moeda';
+
+  const elManual = document.getElementById('mv-fields-manual');
+  const elCota = document.getElementById('mv-fields-cota');
+  const elMoeda = document.getElementById('mv-fields-moeda');
+  if(elManual) elManual.style.display = showManual ? 'block' : 'none';
+  if(elCota) elCota.style.display = showCota ? 'block' : 'none';
+  if(elMoeda) elMoeda.style.display = showMoeda ? 'block' : 'none';
+
+  if(showCota && a){
+    const precoEl = document.getElementById('mv-preco');
+    if(precoEl) precoEl.value = a.precoUnitario || '';
+  }
+  if(showMoeda && a){
+    const cotacaoEl = document.getElementById('mv-cotacao');
+    if(cotacaoEl) cotacaoEl.value = a.cotacao || '';
+  }
+  updateMovementComputedValue();
+}
+
+function updateMovementComputedValue(){
+  const qtd = parseFloat(document.getElementById('mv-quantidade')?.value) || 0;
+  const preco = parseFloat(document.getElementById('mv-preco')?.value) || 0;
+  const elCota = document.getElementById('mv-computed-cota');
+  if(elCota) elCota.textContent = fmtMoney(qtd * preco);
+
+  const valorMoeda = parseFloat(document.getElementById('mv-valor-moeda')?.value) || 0;
+  const cotacao = parseFloat(document.getElementById('mv-cotacao')?.value) || 0;
+  const elMoeda = document.getElementById('mv-computed-moeda');
+  if(elMoeda) elMoeda.textContent = fmtMoney(valorMoeda * cotacao);
+}
+
+function submitMovement(){
+  const tipo = document.getElementById('mv-tipo').value;
+  const assetId = document.getElementById('mv-ativo').value;
+  const data = document.getElementById('mv-data').value || todayISO();
+  const nota = document.getElementById('mv-nota').value.trim();
+  if(!assetId){ showToast('Selecione um ativo válido.', 'error'); return; }
+  const asset = getAssetById(assetId);
+  if(!asset){ showToast('Ativo inválido.', 'error'); return; }
+  const assetTipo = asset.tipo || 'manual';
+
+  let ok = false;
+  if(assetTipo === 'cota' || assetTipo === 'tesouro'){
+    const quantidade = parseFloat(document.getElementById('mv-quantidade').value) || 0;
+    const preco = parseFloat(document.getElementById('mv-preco').value) || 0;
+    if(quantidade <= 0 || preco <= 0){ showToast('Informe quantidade e preço válidos.', 'error'); return; }
+    ok = addMovementCota({ type: tipo, assetId, quantidade, preco, date: data, note: nota });
+  } else if(assetTipo === 'moeda'){
+    const valorMoeda = parseFloat(document.getElementById('mv-valor-moeda').value) || 0;
+    const cotacao = parseFloat(document.getElementById('mv-cotacao').value) || 0;
+    if(valorMoeda <= 0 || cotacao <= 0){ showToast('Informe valor e cotação válidos.', 'error'); return; }
+    ok = addMovementMoeda({ type: tipo, assetId, valorMoeda, cotacao, date: data, note: nota });
+  } else {
+    const valor = parseFloat(document.getElementById('mv-valor').value) || 0;
+    if(valor <= 0){ showToast('Informe um valor maior que zero.', 'error'); return; }
+    ok = addMovement({ type: tipo, assetId, value: valor, date: data, note: nota });
+  }
+
+  if(!ok){ showToast('Não foi possível registrar a movimentação.', 'error'); return; }
+  saveState();
+  showToast(tipo === 'aporte' ? 'Aporte registrado.' : 'Retirada registrada.', 'success');
+  renderApp();
+}
+
+/* =========================================================
+   PÁGINA: PRÓXIMO APORTE
+========================================================= */
+function renderProximoAporte(){
+  const catsWithAssets = state.categories.filter(c => getCategoryAssets(c.id).length > 0);
+
+  if(catsWithAssets.length === 0){
+    return `
+      <div class="page-header"><h2>Próximo Aporte</h2><p>Simule e distribua seu próximo aporte conforme a carteira ideal.</p></div>
+      <div class="card"><div class="empty-state"><h3>Nenhum ativo disponível</h3><p>Cadastre ativos em categorias para calcular uma sugestão de aporte.</p></div></div>
+    `;
+  }
+
+  if(aporteSelection.size === 0){
+    catsWithAssets.forEach(c => aporteSelection.add(c.id));
+  }
+
+  const chips = catsWithAssets.map(c => `
+    <label class="check-chip ${aporteSelection.has(c.id) ? 'checked' : ''}">
+      <input type="checkbox" ${aporteSelection.has(c.id)?'checked':''} onchange="toggleAporteCategory('${c.id}')">
+      ${escapeHTML(c.name)}
+    </label>`).join('');
+
+  let suggestionHTML = '';
+  if(lastAporteSuggestion && lastAporteSuggestion.length){
+    const byCategory = {};
+    lastAporteSuggestion.forEach(item => {
+      if(!byCategory[item.categoryId]) byCategory[item.categoryId] = [];
+      byCategory[item.categoryId].push(item);
+    });
+    const total = lastAporteSuggestion.reduce((s,i)=> s + i.amount, 0);
+    const rows = Object.keys(byCategory).map(catId => {
+      const cat = getCategoryById(catId);
+      const header = `<tr><td colspan="4" class="cat-group-label">${escapeHTML(cat.name)}</td></tr>`;
+      const assetRows = byCategory[catId].map(item => {
+        const a = getAssetById(item.assetId);
+        const novoValor = (Number(a.valorAtual)||0) + item.amount;
+        return `<tr>
+          <td>${escapeHTML(a.name)}</td>
+          <td class="num">${fmtMoney(a.valorAtual)}</td>
+          <td class="num pos">+ ${fmtMoney(item.amount)}</td>
+          <td class="num">${fmtMoney(novoValor)}</td>
+        </tr>`;
+      }).join('');
+      return header + assetRows;
+    }).join('');
+
+    suggestionHTML = `
+      <div class="card">
+        <p class="card__title">Sugestão de Aporte — Total: ${fmtMoney(total)}</p>
+        <table>
+          <thead><tr><th>Ativo</th><th class="num">Valor Atual</th><th class="num">Sugestão</th><th class="num">Novo Valor</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="btn-row" style="margin-top:16px;">
+          <button class="btn btn--primary" onclick="aplicarAporte()">Aplicar Aporte</button>
+          <button class="btn btn--ghost" onclick="cancelarSugestao()">Cancelar</button>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="page-header"><h2>Próximo Aporte</h2><p>Escolha as categorias, informe o valor e receba a distribuição ideal entre os ativos.</p></div>
+
+    <div class="card">
+      <p class="card__title">1. Categorias a considerar</p>
+      <div class="check-list">
+        ${chips}
+        <button class="btn btn--ghost" style="padding:7px 12px;" onclick="selectAllAporteCategories()">Selecionar todas</button>
+      </div>
+
+      <p class="card__title">2. Valor a aportar</p>
+      <div class="field-row">
+        <label class="field"><span>Valor total (R$)</span><input id="ap-valor" type="number" step="0.01" min="0" placeholder="0,00"></label>
+        <label class="field"><span>Data do aporte</span><input id="aporte-data" type="date" value="${todayISO()}"></label>
+      </div>
+      <button class="btn btn--primary" onclick="calcularAporte()">Calcular Sugestão</button>
+    </div>
+
+    ${suggestionHTML}
+  `;
+}
+
+function toggleAporteCategory(catId){
+  if(aporteSelection.has(catId)) aporteSelection.delete(catId);
+  else aporteSelection.add(catId);
+  lastAporteSuggestion = null;
+  renderApp();
+}
+
+function selectAllAporteCategories(){
+  state.categories.forEach(c => { if(getCategoryAssets(c.id).length > 0) aporteSelection.add(c.id); });
+  lastAporteSuggestion = null;
+  renderApp();
+}
+
+function calcularAporte(){
+  const valor = parseFloat(document.getElementById('ap-valor').value) || 0;
+  if(valor <= 0){ showToast('Informe um valor de aporte maior que zero.', 'error'); return; }
+  if(aporteSelection.size === 0){ showToast('Selecione ao menos uma categoria.', 'error'); return; }
+
+  const cats = state.categories.filter(c => aporteSelection.has(c.id) && getCategoryAssets(c.id).length > 0);
+  const catItems = cats.map(c => ({ id: c.id, currentValue: getCategoryCurrentValue(c.id), targetShare: Number(c.targetPctTotal)||0 }));
+  const catAlloc = distributeByTarget(catItems, valor);
+
+  let result = [];
+  catAlloc.forEach(ca => {
+    if(ca.amount <= 0) return;
+    const assets = getCategoryAssets(ca.id);
+    const assetItems = assets.map(a => ({ id: a.id, currentValue: Number(a.valorAtual)||0, targetShare: Number(a.targetPctCategory)||0 }));
+    const assetAlloc = distributeByTarget(assetItems, ca.amount);
+    assetAlloc.forEach(aa => {
+      if(aa.amount > 0) result.push({ assetId: aa.id, categoryId: ca.id, amount: aa.amount });
+    });
+  });
+
+  lastAporteSuggestion = result;
+  renderApp();
+}
+
+function cancelarSugestao(){
+  lastAporteSuggestion = null;
+  renderApp();
+}
+
+function aplicarAporte(){
+  if(!lastAporteSuggestion || !lastAporteSuggestion.length) return;
+  const date = document.getElementById('aporte-data')?.value || todayISO();
+  lastAporteSuggestion.forEach(item => {
+    if(item.amount > 0.004){
+      addMovement({ type:'aporte', assetId: item.assetId, value: item.amount, date, note:'Próximo aporte sugerido' });
+    }
+  });
+  saveState();
+  lastAporteSuggestion = null;
+  showToast('Aporte aplicado com sucesso.', 'success');
+  navigate('aportes');
+}
+
+/* =========================================================
+   PÁGINA: CONFIGURAÇÕES
+========================================================= */
+function renderConfiguracoes(){
+  const catRows = state.categories.map(c => {
+    const count = getCategoryAssets(c.id).length;
+    return `<tr>
+      <td><input class="field" style="margin:0;padding:8px 10px;width:100%;border:1px solid var(--line);border-radius:6px;" type="text" value="${escapeHTML(c.name)}" onchange="renameCategory('${c.id}', this.value)"></td>
+      <td class="num">${count} ativo(s)</td>
+      <td>
+        <div class="row-actions">
+          <button class="icon-btn danger" title="Excluir" onclick="deleteCategory('${c.id}')">${iconSet('trash')}</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  return `
+    <div class="page-header"><h2>Configurações</h2><p>Gerencie categorias e seus dados.</p></div>
+
+    <div class="card">
+      <p class="card__title">Categorias</p>
+      <table>
+        <thead><tr><th>Nome</th><th class="num">Ativos</th><th></th></tr></thead>
+        <tbody>${catRows}</tbody>
+      </table>
+      <div class="field-row" style="margin-top:16px;align-items:end;">
+        <label class="field"><span>Nova categoria</span><input id="new-cat-name" type="text" placeholder="Ex: Criptomoedas"></label>
+        <button class="btn btn--primary" style="height:41px;" onclick="addCategory()">Adicionar Categoria</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="card__title">Cotações Automáticas</p>
+      ${renderMarketDataSettings()}
+    </div>
+
+    <div class="card">
+      <p class="card__title">Segurança</p>
+      ${renderSecuritySettings()}
+    </div>
+
+    <div class="card">
+      <p class="card__title">Dados</p>
+      <div class="btn-row">
+        <button class="btn btn--ghost" onclick="exportData()">Exportar dados (.json)</button>
+        <button class="btn btn--ghost" onclick="document.getElementById('import-file').click()">Importar dados</button>
+        <input type="file" id="import-file" accept="application/json" style="display:none;" onchange="importData(this.files[0])">
+        <button class="btn btn--danger" onclick="resetData()">Apagar tudo e recomeçar</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderMarketDataSettings(){
+  const cfg = getMarketConfig();
+  return `
+    <p class="row-sub" style="margin-bottom:12px;">Ações e FIIs usam a brapi.dev (ticker). Tesouro Direto também usa a brapi.dev, mas exige plano Pro. Câmbio usa a AwesomeAPI, sem necessidade de token.</p>
+    <div class="field-row" style="align-items:end;">
+      <label class="field"><span>Token brapi.dev (opcional para ações, obrigatório para Tesouro Direto Pro)</span><input id="f-brapi-token" type="password" placeholder="Seu token" value="${escapeHTML(cfg.brapiToken||'')}"></label>
+      <button class="btn btn--ghost" style="height:41px;" onclick="saveBrapiToken()">Salvar token</button>
+    </div>
+  `;
+}
+function saveBrapiToken(){
+  const token = document.getElementById('f-brapi-token').value.trim();
+  saveMarketConfig({ brapiToken: token });
+  showToast('Token salvo.', 'success');
+}
+
+/* =========================================================
+   BUSCA AUTOMÁTICA DE COTAÇÕES — brapi.dev (ações/FIIs/Tesouro) + AwesomeAPI (câmbio)
+========================================================= */
+let lastQuoteUpdateAt = null;
+
+async function atualizarCotacoes(silent){
+  const acoesFii = state.assets.filter(a => a.tipo === 'cota' && a.ticker);
+  const tesouro = state.assets.filter(a => a.tipo === 'tesouro' && a.ticker);
+  const moedaAssets = state.assets.filter(a => a.tipo === 'moeda' && a.moeda);
+
+  if(acoesFii.length === 0 && tesouro.length === 0 && moedaAssets.length === 0){
+    if(!silent) showToast('Nenhum ativo configurado para cotação automática.', 'error');
+    return;
+  }
+
+  let updated = 0, failed = 0;
+  const cfg = getMarketConfig();
+
+  if(acoesFii.length){
+    const tickers = [...new Set(acoesFii.map(a => a.ticker))].join(',');
+    const url = `https://brapi.dev/api/quote/${encodeURIComponent(tickers)}` + (cfg.brapiToken ? `?token=${encodeURIComponent(cfg.brapiToken)}` : '');
+    try{
+      const res = await fetch(url);
+      const data = await res.json();
+      const priceByTicker = {};
+      (data.results||[]).forEach(r => {
+        const price = (typeof r.regularMarketPrice === 'number') ? r.regularMarketPrice
+          : (r.data && typeof r.data.regularMarketPrice === 'number') ? r.data.regularMarketPrice
+          : null;
+        if(price !== null) priceByTicker[r.symbol] = price;
+      });
+      acoesFii.forEach(a => {
+        const p = priceByTicker[a.ticker];
+        if(typeof p === 'number'){
+          a.precoUnitario = p;
+          recalcAssetValue(a);
+          a.updatedAt = todayISO();
+          updated++;
+        } else failed++;
+      });
+    } catch(e){
+      console.warn('Falha ao buscar cotações de ações/FIIs:', e);
+      failed += acoesFii.length;
+    }
+  }
+
+  if(tesouro.length){
+    if(!cfg.brapiToken){
+      failed += tesouro.length;
+    } else {
+      const slugs = [...new Set(tesouro.map(a => a.ticker))].join(',');
+      try{
+        const res = await fetch(`https://brapi.dev/api/v2/treasury/indicators?symbols=${encodeURIComponent(slugs)}`, {
+          headers: { Authorization: `Bearer ${cfg.brapiToken}` }
+        });
+        const data = await res.json();
+        const priceBySlug = {};
+        (data.results||[]).forEach(r => { if(typeof r.sellPrice === 'number') priceBySlug[r.symbol] = r.sellPrice; });
+        tesouro.forEach(a => {
+          const p = priceBySlug[a.ticker];
+          if(typeof p === 'number'){
+            a.precoUnitario = p;
+            recalcAssetValue(a);
+            a.updatedAt = todayISO();
+            updated++;
+          } else failed++;
+        });
+      } catch(e){
+        console.warn('Falha ao buscar Tesouro Direto:', e);
+        failed += tesouro.length;
+      }
+    }
+  }
+
+  if(moedaAssets.length){
+    const codigos = [...new Set(moedaAssets.map(a => a.moeda))];
+    const pares = codigos.map(c => `${c}-BRL`).join(',');
+    try{
+      const res = await fetch(`https://economia.awesomeapi.com.br/last/${pares}`);
+      const data = await res.json();
+      moedaAssets.forEach(a => {
+        const key = `${a.moeda}BRL`;
+        const rate = (data[key] && !isNaN(parseFloat(data[key].bid))) ? parseFloat(data[key].bid) : null;
+        if(rate){
+          a.cotacao = rate;
+          recalcAssetValue(a);
+          a.updatedAt = todayISO();
+          updated++;
+        } else failed++;
+      });
+    } catch(e){
+      console.warn('Falha ao buscar câmbio:', e);
+      failed += moedaAssets.length;
+    }
+  }
+
+  if(updated > 0){
+    recordSnapshot();
+    saveState();
+  }
+  lastQuoteUpdateAt = new Date();
+
+  if(!silent){
+    if(updated > 0 && failed === 0) showToast(`${updated} cotação(ões) atualizada(s).`, 'success');
+    else if(updated > 0 && failed > 0) showToast(`${updated} atualizada(s), ${failed} falharam.`, 'error');
+    else showToast('Não foi possível atualizar as cotações agora.', 'error');
+  }
+  if(currentRoute === 'ativos') renderApp();
+}
+
+function renderSecuritySettings(){
+  const cfg = getLockConfig();
+  const bioSupported = webauthnAvailable();
+  return `
+    <div class="settings-row">
+      <div>
+        <div class="label">Bloquear app</div>
+        <div class="sub">Exige PIN para abrir a carteira</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="toggle-lock" ${cfg.enabled?'checked':''} onchange="onToggleLock(this)">
+        <span class="slider"></span>
+      </label>
+    </div>
+    ${cfg.enabled ? `
+    <div class="settings-row">
+      <div>
+        <div class="label">Usar biometria</div>
+        <div class="sub">${bioSupported ? 'Face ID, digital ou PIN do aparelho' : 'Não suportado neste navegador'}</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="toggle-biometric" ${cfg.biometricEnabled?'checked':''} ${bioSupported?'':'disabled'} onchange="onToggleBiometric(this)">
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="settings-row">
+      <div class="label">Alterar PIN</div>
+      <button class="btn btn--ghost" onclick="startChangePinFlow()">Alterar</button>
+    </div>` : ''}
+  `;
+}
+
+function addCategory(){
+  const input = document.getElementById('new-cat-name');
+  const name = input.value.trim();
+  if(!name){ showToast('Informe um nome para a categoria.', 'error'); return; }
+  state.categories.push({ id: uid(), name, targetPctTotal: 0 });
+  saveState();
+  showToast('Categoria adicionada.', 'success');
+  renderApp();
+}
+
+function renameCategory(catId, value){
+  const c = getCategoryById(catId);
+  if(!c) return;
+  const name = value.trim();
+  if(!name) { renderApp(); return; }
+  c.name = name;
+  saveState();
+}
+
+function deleteCategory(catId){
+  const count = getCategoryAssets(catId).length;
+  if(count > 0){
+    showToast(`Não é possível remover: existem ${count} ativo(s) nesta categoria.`, 'error');
+    return;
+  }
+  if(!confirm('Remover esta categoria?')) return;
+  state.categories = state.categories.filter(c => c.id !== catId);
+  state.goals = state.goals.filter(g => g.linkedCategoryId !== catId);
+  saveState();
+  showToast('Categoria removida.', 'success');
+  renderApp();
+}
+
+function exportData(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `carteira-backup-${todayISO()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Backup exportado.', 'success');
+}
+
+function importData(file){
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try{
+      const parsed = JSON.parse(e.target.result);
+      if(!parsed || typeof parsed !== 'object') throw new Error('formato inválido');
+      if(!confirm('Importar este arquivo vai substituir todos os dados atuais. Continuar?')) return;
+      state.categories = parsed.categories || [];
+      state.assets = parsed.assets || [];
+      state.goals = parsed.goals || [];
+      state.movements = parsed.movements || [];
+      state.snapshots = parsed.snapshots || [];
+      saveState();
+      showToast('Dados importados com sucesso.', 'success');
+      renderApp();
+    } catch(err){
+      showToast('Arquivo inválido. Verifique se é um backup exportado por este app.', 'error');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function resetData(){
+  if(!confirm('Isso vai apagar todos os dados salvos e não pode ser desfeito. Deseja continuar?')) return;
+  seedDefaults();
+  saveState();
+  showToast('Dados apagados. Começando do zero.', 'success');
+  navigate('visao-geral');
+}
+
+/* =========================================================
+   MODAL
+========================================================= */
+function openModal(title, bodyHTML, footHTML){
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal__head"><h3>${title}</h3><button class="modal__close" onclick="closeModal()" aria-label="Fechar">✕</button></div>
+        <div class="modal__body">${bodyHTML}</div>
+        <div class="modal__foot">${footHTML}</div>
+      </div>
+    </div>`;
+  document.addEventListener('keydown', modalEscHandler);
+}
+function closeModal(){
+  document.getElementById('modal-root').innerHTML = '';
+  document.removeEventListener('keydown', modalEscHandler);
+}
+function modalEscHandler(e){ if(e.key === 'Escape') closeModal(); }
+
+/* =========================================================
+   INICIALIZAÇÃO
+========================================================= */
+document.addEventListener('DOMContentLoaded', async () => {
+  currentRoute = (location.hash || '#visao-geral').slice(1);
+  await loadState();
+  renderApp();
+  const lockCfg = getLockConfig();
+  if(lockCfg.enabled){ openLockOverlay(true); }
+});
+
+/* Registro do Service Worker (funciona quando hospedado em HTTPS real,
+   como GitHub Pages; dentro da pré-visualização do artifact isso é
+   ignorado com segurança). */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      /* silencioso: normal em ambientes sem origem estável, como o preview do artifact */
+    });
+  });
+}
+</script>
+</body>
+</html>
