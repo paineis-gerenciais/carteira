@@ -2096,34 +2096,40 @@ async function atualizarCotacoes(silent){
   const cfg = getMarketConfig();
 
   if(acoesFii.length){
-    const tickers = [...new Set(acoesFii.map(a => a.ticker))].map(t => encodeURIComponent(t)).join(',');
-    const url = `https://brapi.dev/api/quote/${tickers}` + (cfg.brapiToken ? `?token=${encodeURIComponent(cfg.brapiToken)}` : '');
-    try{
-      const res = await fetch(url);
-      const data = await res.json();
-      if(!res.ok){
-        console.warn('brapi.dev retornou erro ao buscar ações/FIIs:', res.status, data);
-      }
-      const priceByTicker = {};
-      (data.results||[]).forEach(r => {
-        const price = (typeof r.regularMarketPrice === 'number') ? r.regularMarketPrice
+    const uniqueTickers = [...new Set(acoesFii.map(a => a.ticker))];
+    const priceByTicker = {};
+    const errorsByTicker = {};
+
+    await Promise.all(uniqueTickers.map(async (ticker) => {
+      const url = `https://brapi.dev/api/quote/${encodeURIComponent(ticker)}` + (cfg.brapiToken ? `?token=${encodeURIComponent(cfg.brapiToken)}` : '');
+      try{
+        const res = await fetch(url);
+        const data = await res.json();
+        if(!res.ok){
+          errorsByTicker[ticker] = data;
+          console.warn(`brapi.dev retornou erro ao buscar ${ticker}:`, res.status, data);
+          return;
+        }
+        const r = (data.results||[])[0];
+        const price = r ? ((typeof r.regularMarketPrice === 'number') ? r.regularMarketPrice
           : (r.data && typeof r.data.regularMarketPrice === 'number') ? r.data.regularMarketPrice
-          : null;
-        if(price !== null) priceByTicker[r.symbol] = price;
-      });
-      acoesFii.forEach(a => {
-        const p = priceByTicker[a.ticker];
-        if(typeof p === 'number'){
-          a.precoUnitario = p;
-          recalcAssetValue(a);
-          a.updatedAt = todayISO();
-          updated++;
-        } else failed++;
-      });
-    } catch(e){
-      console.warn('Falha ao buscar cotações de ações/FIIs:', e);
-      failed += acoesFii.length;
-    }
+          : null) : null;
+        if(price !== null) priceByTicker[ticker] = price;
+      } catch(e){
+        errorsByTicker[ticker] = e;
+        console.warn(`Falha de rede ao buscar ${ticker}:`, e);
+      }
+    }));
+
+    acoesFii.forEach(a => {
+      const p = priceByTicker[a.ticker];
+      if(typeof p === 'number'){
+        a.precoUnitario = p;
+        recalcAssetValue(a);
+        a.updatedAt = todayISO();
+        updated++;
+      } else failed++;
+    });
   }
 
   if(tesouro.length){
