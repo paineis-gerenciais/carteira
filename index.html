@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Carteira · Alocação e Metas</title>
 
 <!-- PWA -->
@@ -175,6 +175,8 @@
   tr:last-child td{border-bottom:none;}
   td.num, th.num{font-family:var(--font-mono);text-align:right;}
   .cat-group-label{font-family:var(--font-mono);font-size:11px;letter-spacing:0.8px;text-transform:uppercase;color:var(--emerald);padding:16px 10px 6px;font-weight:600;}
+  .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .table-scroll table{min-width:520px;}
   .row-name{font-weight:500;}
   .row-sub{display:block;font-size:11.5px;color:var(--muted);font-weight:400;margin-top:2px;}
   .pill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-family:var(--font-mono);font-weight:600;}
@@ -268,17 +270,67 @@
   a.link-btn{color:var(--emerald);font-weight:600;cursor:pointer;text-decoration:underline;}
 
   @media (max-width: 760px){
+    html, body{overflow-x:hidden;}
     #app{flex-direction:column;}
-    .sidebar{width:100%;height:auto;position:relative;flex-direction:row;align-items:center;padding:14px 10px;overflow-x:auto;}
-    .sidebar__brand{border:none;padding:0 14px 0 6px;margin:0;flex-shrink:0;}
-    .sidebar__brand p{display:none;}
-    .sidebar__nav{display:flex;flex:none;}
-    .navlink{padding:8px 12px;border-left:none;border-bottom:3px solid transparent;white-space:nowrap;}
-    .navlink.active{border-left:none;border-bottom-color:var(--emerald-bright);}
+
+    /* Menu vira barra de navegação fixa embaixo, estilo app nativo */
+    .sidebar{
+      position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;height:auto;
+      flex-direction:row;align-items:stretch;
+      padding:4px 4px calc(4px + env(safe-area-inset-bottom));
+      border-top:1px solid rgba(239,238,230,0.12);
+      overflow-x:visible;
+      z-index:80;
+    }
+    .sidebar__brand{display:none;}
+    .sidebar__nav{display:flex;flex:1;width:100%;}
+    .navlink{
+      flex:1;flex-direction:column;justify-content:center;align-items:center;
+      gap:3px;padding:7px 2px;border-left:none;border-bottom:none;
+      font-size:10px;line-height:1.15;white-space:normal;text-align:center;
+      border-radius:10px;
+    }
+    .navlink svg{width:20px;height:20px;}
+    .navlink.active{border-left:none;background:rgba(255,255,255,0.08);}
     .sidebar__foot{display:none;}
-    .content{padding:22px 16px 60px;}
+
+    /* Espaço no rodapé do conteúdo para não ficar atrás da barra inferior */
+    .content{padding:20px 16px calc(96px + env(safe-area-inset-bottom));}
+
     .grid-2, .grid-3{grid-template-columns:1fr;}
     .field-row{grid-template-columns:1fr;}
+
+    /* Botões de ação no cabeçalho da página empilham e ficam largura total */
+    .page-header-row{flex-direction:column;align-items:stretch;}
+    .page-header-row .row-actions{flex-direction:column;justify-content:stretch;width:100%;}
+    .page-header-row .row-actions .btn{width:100%;justify-content:center;}
+    .page-header-row > .btn{width:100%;justify-content:center;}
+
+    /* Evita zoom automático do iOS ao focar campos (exige fonte >=16px) */
+    .field input, .field select, .field textarea{font-size:16px;padding:11px 12px;}
+
+    /* Alvos de toque maiores */
+    .icon-btn{width:34px;height:34px;}
+    .icon-btn svg{width:15px;height:15px;}
+    .btn{padding:12px 18px;}
+    .switch{width:46px;height:27px;}
+    .switch .slider::before{width:21px;height:21px;}
+    .switch input:checked + .slider::before{transform:translateX(19px);}
+    .key{font-size:22px;}
+
+    /* Modal vira bottom-sheet: sobe da parte de baixo, ocupa a largura toda */
+    .modal-backdrop{align-items:flex-end;padding:0;}
+    .modal{
+      max-width:100%;width:100%;border-radius:16px 16px 0 0;
+      max-height:92vh;
+      padding-bottom:env(safe-area-inset-bottom);
+    }
+
+    table{font-size:13px;}
+    td, th{padding:9px 8px;}
+
+    /* Toast sobe para não ficar atrás da barra de navegação inferior */
+    .toast{bottom:calc(88px + env(safe-area-inset-bottom));}
   }
   @media (prefers-reduced-motion: reduce){
     *{transition:none !important;}
@@ -637,9 +689,9 @@ document.getElementById('btn-use-biometric')?.addEventListener('click', tryBiome
 
 async function loadState(){
   try{
-    const res = await window.storage.get(STORAGE_KEY, false);
-    if(res && res.value){
-      const parsed = JSON.parse(res.value);
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
       state.categories = parsed.categories || [];
       state.assets = parsed.assets || [];
       state.goals = parsed.goals || [];
@@ -660,8 +712,7 @@ async function loadState(){
 
 async function saveState(){
   try{
-    const result = await window.storage.set(STORAGE_KEY, JSON.stringify(state), false);
-    if(!result){ showToast('Não foi possível salvar os dados agora.', 'error'); }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch(e){
     console.error('Erro ao salvar dados', e);
     showToast('Não foi possível salvar os dados. Tente novamente.', 'error');
@@ -1016,7 +1067,7 @@ function renderVisaoGeral(){
       </div>
       <div class="card">
         <p class="card__title">Movimentações Recentes</p>
-        <table><tbody>${recentMoves}</tbody></table>
+        <div class="table-scroll"><table><tbody>${recentMoves}</tbody></table></div>
         <a class="link-btn" onclick="navigate('aportes')">Ver histórico completo →</a>
       </div>
     </div>
@@ -1085,10 +1136,10 @@ function renderAtivos(){
         <h3>Nenhum ativo cadastrado</h3>
         <p>Adicione seu primeiro ativo para começar a acompanhar sua carteira.</p>
       </div>`
-    : `<table>
+    : `<div class="table-scroll"><table>
         <thead><tr><th>Ativo</th><th class="num">Investido</th><th class="num">Valor Atual</th><th class="num">Rentab.</th><th class="num">Meta na categoria</th><th></th></tr></thead>
         <tbody>${rows}</tbody>
-      </table>`;
+      </table></div>`;
 
   const lastUpdateLabel = lastQuoteUpdateAt
     ? ` · Cotações atualizadas às ${lastQuoteUpdateAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`
@@ -1681,10 +1732,10 @@ function renderAportes(){
 
     <div class="card">
       <p class="card__title">Histórico</p>
-      <table>
+      <div class="table-scroll"><table>
         <thead><tr><th>Data</th><th>Tipo</th><th>Ativo</th><th class="num">Valor</th><th>Nota</th></tr></thead>
         <tbody>${rows}</tbody>
-      </table>
+      </table></div>
     </div>
   `;
 }
@@ -1819,10 +1870,10 @@ function renderProximoAporte(){
     suggestionHTML = `
       <div class="card">
         <p class="card__title">Sugestão de Aporte — Total: ${fmtMoney(total)}</p>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Ativo</th><th class="num">Valor Atual</th><th class="num">Sugestão</th><th class="num">Novo Valor</th></tr></thead>
           <tbody>${rows}</tbody>
-        </table>
+        </table></div>
         <div class="btn-row" style="margin-top:16px;">
           <button class="btn btn--primary" onclick="aplicarAporte()">Aplicar Aporte</button>
           <button class="btn btn--ghost" onclick="cancelarSugestao()">Cancelar</button>
@@ -1931,10 +1982,10 @@ function renderConfiguracoes(){
 
     <div class="card">
       <p class="card__title">Categorias</p>
-      <table>
+      <div class="table-scroll"><table>
         <thead><tr><th>Nome</th><th class="num">Ativos</th><th></th></tr></thead>
         <tbody>${catRows}</tbody>
-      </table>
+      </table></div>
       <div class="field-row" style="margin-top:16px;align-items:end;">
         <label class="field"><span>Nova categoria</span><input id="new-cat-name" type="text" placeholder="Ex: Criptomoedas"></label>
         <button class="btn btn--primary" style="height:41px;" onclick="addCategory()">Adicionar Categoria</button>
