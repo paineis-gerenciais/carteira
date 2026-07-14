@@ -204,6 +204,16 @@
   .btn--danger:hover{background:rgba(122,46,46,0.08);}
   .btn:disabled{opacity:0.45;cursor:not-allowed;}
   .btn-row{display:flex;gap:10px;flex-wrap:wrap;}
+  .btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;flex-shrink:0;}
+
+  /* ---------- Controle de ordenação ---------- */
+  .sort-control{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+  .sort-label{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;}
+  .sort-btn{background:transparent;border:1px solid var(--line);border-radius:20px;padding:5px 13px;font-size:12.5px;font-family:var(--font-body);cursor:pointer;color:var(--ink-soft);}
+  .sort-btn.active{background:var(--emerald);border-color:var(--emerald);color:#fff;}
+
+  /* ---------- Rodapé de linha (Atualizado em) ---------- */
+  .row-updated{font-size:11px;color:var(--muted);text-align:right;margin-top:5px;white-space:nowrap;}
 
   /* ---------- Forms ---------- */
   .field{display:block;margin-bottom:14px;font-size:13px;}
@@ -277,7 +287,7 @@
     .sidebar{
       position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;height:auto;
       flex-direction:row;align-items:stretch;
-      padding:4px 4px calc(4px + env(safe-area-inset-bottom));
+      padding:2px 2px calc(2px + env(safe-area-inset-bottom));
       border-top:1px solid rgba(239,238,230,0.12);
       overflow-x:visible;
       z-index:80;
@@ -286,11 +296,11 @@
     .sidebar__nav{display:flex;flex:1;width:100%;}
     .navlink{
       flex:1;flex-direction:column;justify-content:center;align-items:center;
-      gap:3px;padding:7px 2px;border-left:none;border-bottom:none;
+      gap:3px;padding:8px 2px;min-height:56px;border-left:none;border-bottom:none;
       font-size:10px;line-height:1.15;white-space:normal;text-align:center;
-      border-radius:10px;
+      border-radius:12px;margin:2px;
     }
-    .navlink svg{width:20px;height:20px;}
+    .navlink svg{width:21px;height:21px;}
     .navlink.active{border-left:none;background:rgba(255,255,255,0.08);}
     .sidebar__foot{display:none;}
 
@@ -413,6 +423,22 @@ let currentRoute = 'visao-geral';
 let expandedCategories = new Set();
 let metasTab = 'ideal';
 let aporteSelection = new Set();
+let sortState = { ativos: 'nome', carteiraIdeal: 'nome', metasFinanceiras: 'nome' };
+
+function setSortOrder(pageKey, mode){
+  sortState[pageKey] = mode;
+  renderApp();
+}
+function renderSortControl(pageKey){
+  const current = sortState[pageKey] || 'nome';
+  return `
+    <div class="sort-control">
+      <span class="sort-label">Ordenar por</span>
+      <button class="sort-btn ${current==='nome'?'active':''}" onclick="setSortOrder('${pageKey}','nome')">Nome</button>
+      <button class="sort-btn ${current==='valor'?'active':''}" onclick="setSortOrder('${pageKey}','valor')">Valor</button>
+    </div>
+  `;
+}
 let lastAporteSuggestion = null;
 
 const STORAGE_KEY = 'portfolio-data';
@@ -1045,7 +1071,8 @@ function renderVisaoGeral(){
     <div class="card">
       <p class="card__title">Patrimônio Total</p>
       <div class="stat-big">${fmtMoney(total)}</div>
-      <div class="stat-sub">Investido: <b>${fmtMoney(invested)}</b> &nbsp;·&nbsp; Rentabilidade: <b class="${gain<0?'neg':''}">${gain>=0?'+':''}${fmtMoney(gain)} (${fmtPct(gainPct)})</b></div>
+      <div class="stat-sub">Investido: <b>${fmtMoney(invested)}</b></div>
+      <div class="stat-sub">Rentabilidade: <b class="${gain<0?'neg':''}">${gain>=0?'+':''}${fmtMoney(gain)} (${fmtPct(gainPct)})</b></div>
     </div>
 
     <div class="grid-2">
@@ -1102,19 +1129,23 @@ function renderSparkline(snapshots){
    PÁGINA: ATIVOS
 ========================================================= */
 function renderAtivos(){
+  const sortMode = sortState.ativos || 'nome';
   const rows = state.categories.map(cat => {
     const assets = getCategoryAssets(cat.id);
     if(assets.length === 0) return '';
+    assets.sort((a,b) => sortMode === 'valor'
+      ? (Number(b.valorAtual)||0) - (Number(a.valorAtual)||0)
+      : a.name.localeCompare(b.name, 'pt-BR'));
     const header = `<tr><td colspan="6" class="cat-group-label">${escapeHTML(cat.name)}</td></tr>`;
     const assetRows = assets.map(a => {
       const gain = (Number(a.valorAtual)||0) - (Number(a.valorInvestido)||0);
       const gainPct = a.valorInvestido > 0 ? (gain/a.valorInvestido*100) : 0;
-      const subInfo = a.tipo === 'cota' ? ` · ${escapeHTML(a.ticker||'')} · ${a.quantidade||0} cotas · ${fmtMoney(a.precoUnitario||0)}/cota`
-        : a.tipo === 'tesouro' ? ` · ${escapeHTML(a.ticker||'')} · ${a.quantidade||0} un.`
-        : a.tipo === 'moeda' ? ` · ${a.valorMoeda||0} ${escapeHTML(a.moeda||'')} · câmbio ${fmtMoney(a.cotacao||0)}`
+      const subInfo = a.tipo === 'cota' ? `${escapeHTML(a.ticker||'')} · ${a.quantidade||0} cotas · ${fmtMoney(a.precoUnitario||0)}/cota`
+        : a.tipo === 'tesouro' ? `${escapeHTML(a.ticker||'')} · ${a.quantidade||0} un.`
+        : a.tipo === 'moeda' ? `${a.valorMoeda||0} ${escapeHTML(a.moeda||'')} · câmbio ${fmtMoney(a.cotacao||0)}`
         : '';
       return `<tr>
-        <td class="row-name">${escapeHTML(a.name)}<span class="row-sub">Atualizado em ${fmtDate(a.updatedAt)}${subInfo}</span></td>
+        <td class="row-name">${escapeHTML(a.name)}${subInfo ? `<span class="row-sub">${subInfo}</span>` : ''}</td>
         <td class="num">${fmtMoney(a.valorInvestido)}</td>
         <td class="num">${fmtMoney(a.valorAtual)}</td>
         <td class="num ${gain<0?'neg':'pos'}">${gain>=0?'+':''}${fmtPct(gainPct)}</td>
@@ -1125,6 +1156,7 @@ function renderAtivos(){
             <button class="icon-btn" title="Editar" onclick="openEditAssetModal('${a.id}')">${iconSet('edit')}</button>
             <button class="icon-btn danger" title="Excluir" onclick="deleteAsset('${a.id}')">${iconSet('trash')}</button>
           </div>
+          <div class="row-updated">Atualizado em ${fmtDate(a.updatedAt)}</div>
         </td>
       </tr>`;
     }).join('');
@@ -1153,6 +1185,7 @@ function renderAtivos(){
         <button class="btn btn--primary" onclick="openAddAssetModal()">+ Adicionar Ativo</button>
       </div>
     </div>
+    ${state.assets.length ? renderSortControl('ativos') : ''}
     <div class="card">${body}</div>
   `;
 }
@@ -1469,13 +1502,18 @@ function setMetasTab(tab){ metasTab = tab; renderApp(); }
 function renderCarteiraIdeal(){
   const total = getTotalPortfolio();
   const sumCatTarget = state.categories.reduce((s,c)=> s + (Number(c.targetPctTotal)||0), 0);
+  const sortMode = sortState.carteiraIdeal || 'nome';
 
   const warnHTML = Math.abs(sumCatTarget - 100) > 0.5
     ? `<div class="warn-note">A soma das metas por categoria está em ${fmtPct(sumCatTarget,1)}. Ajuste para totalizar 100% e ter sugestões de aporte mais precisas.</div>`
     : '';
 
-  const rows = state.categories.map(cat => {
-    const currentValue = getCategoryCurrentValue(cat.id);
+  const catsComputed = state.categories.map(cat => ({ cat, currentValue: getCategoryCurrentValue(cat.id) }));
+  catsComputed.sort((x,y) => sortMode === 'valor'
+    ? y.currentValue - x.currentValue
+    : x.cat.name.localeCompare(y.cat.name, 'pt-BR'));
+
+  const rows = catsComputed.map(({ cat, currentValue }) => {
     const currentPct = total > 0 ? (currentValue/total*100) : 0;
     const targetPct = Number(cat.targetPctTotal) || 0;
     const expanded = expandedCategories.has(cat.id);
@@ -1536,6 +1574,7 @@ function renderCarteiraIdeal(){
   return `
     <div class="card">
       ${warnHTML}
+      ${state.categories.length ? renderSortControl('carteiraIdeal') : ''}
       ${state.categories.length ? rows : '<p class="empty-note">Cadastre categorias em Configurações para definir a carteira ideal.</p>'}
     </div>
   `;
@@ -1565,7 +1604,13 @@ function toggleCategoryExpand(catId){
 
 function renderMetasFinanceiras(){
   const total = getTotalPortfolio();
-  const rows = state.goals.map(g => {
+  const sortMode = sortState.metasFinanceiras || 'nome';
+  const goals = [...state.goals];
+  goals.sort((a,b) => sortMode === 'valor'
+    ? (Number(b.targetValue)||0) - (Number(a.targetValue)||0)
+    : a.name.localeCompare(b.name, 'pt-BR'));
+
+  const rows = goals.map(g => {
     const current = g.linkedCategoryId ? getCategoryCurrentValue(g.linkedCategoryId) : total;
     const pct = g.targetValue > 0 ? (current/g.targetValue*100) : 0;
     const catName = g.linkedCategoryId ? (getCategoryById(g.linkedCategoryId)?.name || '—') : 'Patrimônio Total';
@@ -1590,6 +1635,7 @@ function renderMetasFinanceiras(){
         <p class="card__title" style="margin:0;">Metas Financeiras</p>
         <button class="btn btn--primary" onclick="openAddGoalModal()">+ Nova Meta</button>
       </div>
+      ${state.goals.length ? renderSortControl('metasFinanceiras') : ''}
       ${rows}
     </div>
   `;
