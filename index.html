@@ -293,9 +293,10 @@
       z-index:80;
     }
     .sidebar__brand{display:none;}
-    .sidebar__nav{display:flex;flex:1;width:100%;}
+    .sidebar__nav{display:flex;flex:1;width:100%;margin:0;padding:0;}
+    .sidebar__nav li{list-style:none;flex:1 1 0;min-width:0;display:flex;}
     .navlink{
-      flex:1;flex-direction:column;justify-content:center;align-items:center;
+      width:100%;flex-direction:column;justify-content:center;align-items:center;
       gap:3px;padding:8px 2px;min-height:56px;border-left:none;border-bottom:none;
       font-size:10px;line-height:1.15;white-space:normal;text-align:center;
       border-radius:12px;margin:2px;
@@ -2095,11 +2096,14 @@ async function atualizarCotacoes(silent){
   const cfg = getMarketConfig();
 
   if(acoesFii.length){
-    const tickers = [...new Set(acoesFii.map(a => a.ticker))].join(',');
-    const url = `https://brapi.dev/api/quote/${encodeURIComponent(tickers)}` + (cfg.brapiToken ? `?token=${encodeURIComponent(cfg.brapiToken)}` : '');
+    const tickers = [...new Set(acoesFii.map(a => a.ticker))].map(t => encodeURIComponent(t)).join(',');
+    const url = `https://brapi.dev/api/quote/${tickers}` + (cfg.brapiToken ? `?token=${encodeURIComponent(cfg.brapiToken)}` : '');
     try{
       const res = await fetch(url);
       const data = await res.json();
+      if(!res.ok){
+        console.warn('brapi.dev retornou erro ao buscar ações/FIIs:', res.status, data);
+      }
       const priceByTicker = {};
       (data.results||[]).forEach(r => {
         const price = (typeof r.regularMarketPrice === 'number') ? r.regularMarketPrice
@@ -2126,9 +2130,9 @@ async function atualizarCotacoes(silent){
     if(!cfg.brapiToken){
       failed += tesouro.length;
     } else {
-      const slugs = [...new Set(tesouro.map(a => a.ticker))].join(',');
+      const slugs = [...new Set(tesouro.map(a => a.ticker))].map(t => encodeURIComponent(t)).join(',');
       try{
-        const res = await fetch(`https://brapi.dev/api/v2/treasury/indicators?symbols=${encodeURIComponent(slugs)}`, {
+        const res = await fetch(`https://brapi.dev/api/v2/treasury/indicators?symbols=${slugs}`, {
           headers: { Authorization: `Bearer ${cfg.brapiToken}` }
         });
         const data = await res.json();
