@@ -4,7 +4,7 @@
   "description": "Dashboard pessoal de carteira de investimentos: acompanhamento, metas de alocação e sugestão de aportes.",
   "start_url": ".",
   "scope": ".",
-  "id": ".",
+  "id": "/carteira/",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#EFEEE6",
